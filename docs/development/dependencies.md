@@ -16,14 +16,24 @@ or the CI runner only, never on the host Mac** (ADR-0007).
 
 ## Container images
 
-| Image | Purpose | Notes |
-|---|---|---|
-| `rust` (official, Debian) | Dev image base: rustc, cargo, clippy, rustfmt | Pinned by tag + digest |
-| `node` (official, LTS line) | Node binaries copied into the dev image | Pinned by tag + digest. pnpm pinned through `packageManager`. |
+Selected after a scan comparison of six candidates. See ADR-0007, "Base image selection".
 
-System packages inside the image (Debian official repositories): Tauri 2 Linux prerequisites
-(webkit2gtk-4.1, GTK 3, librsvg, appindicator, libssl dev packages, build-essential, pkg-config).
-Check the exact list against the Tauri 2 prerequisites documentation at build time.
+| Image | Purpose | Pin | Scan (2026-12-07) |
+|---|---|---|---|
+| `cgr.dev/chainguard/rust:latest-dev` (Wolfi) | Dev image base: rustc, cargo, clippy, rustfmt, gcc, git | `sha256:c44aab4647ba069786809ba744d30ad56bfe480e8e6bff4218dd62d1235af41c` | 0 known vulnerabilities (527 packages) |
+
+Wolfi packages added in `docker/dev/Dockerfile`, all from `packages.wolfi.dev`:
+
+| Package | Version | Purpose | Status |
+|---|---|---|---|
+| `nodejs-26` | 26.14.0-r0 | Node.js runtime for Vite, React and tests | **Blocked:** affected by the Node security release due ~2026-12-09. Move to the patched package and re-scan before building. |
+| `pnpm` | 10.33.1-r0 | Package manager (pnpm 10 decided over pnpm 11 via corepack) | Vet before build |
+| `cargo-audit` | 0.23.0-r1 | Rust advisory scanner | Vet before build |
+
+**No Linux desktop libraries** (WebKitGTK/GTK) are installed. `src-tauri` is compiled only on the
+macOS CI runner (ADR-0007).
+
+**Policy:** the built image must scan with zero known vulnerabilities before it is used.
 
 ## Rust crates
 
@@ -64,8 +74,8 @@ library and a global state library.
 | Item | Purpose |
 |---|---|
 | `actions/checkout`, `actions/setup-node`, `actions/cache`, `actions/upload-artifact` | Official GitHub actions, pinned by SHA |
-| `pnpm/action-setup` | pnpm install on runners (vet; alternatively use corepack if the Node LTS line ships it) |
+| `pnpm/action-setup` | pnpm on CI runners, same major version as the container (pnpm 10). Vet before use. |
 | Rust toolchain | Preinstalled `rustup` on GitHub-hosted runners; pin via `rust-toolchain.toml` |
-| `cargo-audit` | Rust advisory scan (vet; installed in CI and in the container only) |
+| `cargo-audit` | Rust advisory scan. In the container from Wolfi; on CI runners, vet the install method. |
 
 Workflow permissions: `contents: read`. No secrets (unsigned builds).

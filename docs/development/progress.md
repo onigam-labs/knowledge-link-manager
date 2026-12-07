@@ -19,8 +19,10 @@ Last updated: 2026-12-07. Update after every milestone. Record real test output 
 Order: environment → safety-critical core → persistence → UI → integration → verification.
 
 ### Stage B — Foundation
-- [ ] B1 Vet the `rust` and `node` base images; write `Dockerfile` + `compose.yml` (non-root, named volumes, localhost-only port)
-- [ ] B2 Build the dev container; record tool versions from inside it
+- [x] B1 Base image vetted: 6 candidates rejected, Wolfi `rust:latest-dev` selected (0 known vulnerabilities). `docker/dev/Dockerfile` + `compose.yml` written and reviewed (2026-12-07)
+- [ ] B1a Wait for the patched Node 26 Wolfi package (Node security release ~2026-12-09); update the pin; re-scan
+- [ ] B1b Vet `pnpm` 10.33.1 and `cargo-audit` 0.23.0 (Wolfi packages)
+- [ ] B2 Build the dev container (needs approval); scan the built image (must be 0); record tool versions from inside it
 - [ ] B3 Vet + approve the dependency set
 - [ ] B4 Scaffold Tauri 2 + React + TS + Vite (pnpm) in the container; workspace `Cargo.toml`; core crate skeleton
 - [ ] B5 Tailwind + shadcn/ui base, light/dark tokens

@@ -20,11 +20,15 @@ Read `docs/architecture/*`, `docs/security/*` and `docs/decisions/*` only when t
 
 - `crates/knowledge-link-core/`: pure Rust library. Path validation, symlink create/remove/repair,
   health classification, discovery. **No Tauri, no SQLite, no frontend dependencies.**
-- `src-tauri/`: Tauri app. Commands (input validation and DTOs), application services (workflows),
-  SQLite persistence, filesystem watcher. Calls the core crate.
+- `crates/knowledge-link-app/` (planned): application services (workflows), SQLite persistence,
+  reconciliation, import/export. **No Tauri.** Fully testable in the dev container.
+- `src-tauri/`: thin Tauri shell. Commands (input validation and DTOs), the watcher wiring and app
+  setup. Compiled only on the macOS CI runner, because the dev container has no Linux desktop
+  libraries (ADR-0007).
 - `src/`: React UI. Talks to Rust only through typed `invoke` wrappers in `src/services/`.
 
-Dependency direction: `src` → (IPC) → `src-tauri` → `knowledge-link-core`. Never the reverse.
+Dependency direction: `src` → (IPC) → `src-tauri` → `knowledge-link-app` → `knowledge-link-core`.
+Never the reverse. (ADR-0001 is updated when the workspace is scaffolded.)
 
 ## Non-negotiable safety rules (project)
 
@@ -52,12 +56,14 @@ Dependency direction: `src` → (IPC) → `src-tauri` → `knowledge-link-core`.
 
 Not yet available (Stage B scaffolding pending). Planned form (update when they exist):
 
-- Shell: `docker compose run --rm dev bash`
+- Build image (needs approval; downloads packages): `docker compose build dev`
+- Shell: `docker compose run --rm dev`
 - Rust tests: `docker compose run --rm dev cargo test --workspace`
 - Frontend tests: `docker compose run --rm dev pnpm test`
 - Lint/format: `pnpm lint`, `cargo fmt --check`, `cargo clippy --workspace -- -D warnings` (in the container)
-- UI in the browser (mocked backend): `docker compose up dev-ui` → http://127.0.0.1:5173
-- Teardown: `docker compose down -v` (deletes the dependency and build volumes; the source is unaffected)
+- UI in the browser (mocked backend): `docker compose --profile ui up ui` → http://127.0.0.1:5173
+- Teardown: `docker compose down --volumes --rmi local` (deletes the containers, volumes and built image; the source is unaffected)
+- Dev image policy: zero known vulnerabilities (Docker Scout) before use; pins are in `docker/dev/Dockerfile`.
 
 ## Conventions
 

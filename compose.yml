@@ -1,0 +1,68 @@
+# Knowledge Link Manager: development environment (ADR-0007)
+#
+# Everything heavy lives in named Docker volumes, NOT in this folder on the Mac:
+# dependencies (node_modules), Rust build output (target) and download caches.
+#
+# Common commands (run from the project folder):
+#   docker compose build dev                    build the dev image (downloads packages)
+#   docker compose run --rm dev                 open a shell inside the container
+#   docker compose run --rm dev cargo test      run one command, then remove the container
+#   docker compose --profile ui up ui           UI dev server → http://127.0.0.1:5173
+#
+# Remove everything (the source code is NOT affected):
+#   docker compose down --volumes --rmi local   containers, volumes and the built image
+#
+# Base images are pinned in docker/dev/Dockerfile. See the policy notes there.
+
+name: knowledge-link-manager
+
+x-dev-common: &dev-common
+  build:
+    context: ./docker/dev          # only the Dockerfile is sent to the build
+    dockerfile: Dockerfile
+  image: knowledge-link-manager-dev:local
+  working_dir: /workspace
+  init: true                       # forwards signals and reaps child processes
+  volumes:
+    - type: bind                   # the project source (the only host folder mounted)
+      source: .
+      target: /workspace
+    - node_modules:/workspace/node_modules
+    - cargo-target:/workspace/target
+    - cargo-home:/home/nonroot/.cargo
+    - pnpm-store:/home/nonroot/.local/share/pnpm
+  # Hardening: no Linux capabilities, no privilege escalation.
+  cap_drop: [ALL]
+  security_opt:
+    - no-new-privileges:true
+  # Upper bounds so a runaway build cannot use all of the Mac's resources.
+  # Rust builds are memory-hungry: raise if builds fail with out-of-memory errors.
+  mem_limit: 6g
+  cpus: 4
+  pids_limit: 4096
+  environment:
+    CARGO_TERM_COLOR: always
+  # Not mounted on purpose: the home folder, ~/.ssh, the Docker socket, and any credentials.
+
+services:
+  # Interactive tool box: shells, tests, linting and builds.
+  dev:
+    <<: *dev-common
+    stdin_open: true
+    tty: true
+
+  # Vite dev server for working on screens in the browser, with a mocked backend.
+  # Starts only with `--profile ui`. Published on localhost only, so it is not reachable
+  # from other machines on the network.
+  ui:
+    <<: *dev-common
+    profiles: [ui]
+    command: ["pnpm", "dev", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
+    ports:
+      - "127.0.0.1:5173:5173"
+
+volumes:
+  node_modules:
+  cargo-target:
+  cargo-home:
+  pnpm-store:

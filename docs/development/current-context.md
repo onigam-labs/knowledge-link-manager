@@ -2,11 +2,14 @@
 
 Last updated: 2026-12-07
 
-- **Stage:** A (Planning) finished. Stage B starts once the open decisions in `next-actions.md` are made.
-- **Repo:** branch `main`, one local commit (planning docs). Remote `origin` is the public repo
-  `onigamaru/knowledge-link-manager`; nothing has been pushed. License: `MIT OR Apache-2.0`.
+- **Stage:** B (Foundation). The dev container is designed (`docker/dev/Dockerfile`, `compose.yml`)
+  but **not built**. The build waits for the patched Node 26 package (~2026-12-09) and for vetting
+  of pnpm and cargo-audit.
+- **Repo:** public `onigamaru/knowledge-link-manager`, branch `main`, SHA-256 object format, in sync
+  with GitHub (planning docs + `.gitignore`). License: `MIT OR Apache-2.0`.
 - **Bundle identifier:** `io.github.onigamaru.knowledge-link-manager`.
-- **Dev environment:** all tooling lives in a Docker dev container (ADR-0007). Nothing is installed
+- **Dev environment:** all tooling lives in a Docker dev container on Chainguard Wolfi, which must scan
+  with zero known vulnerabilities (ADR-0007). Nothing is installed
   on the host Mac. macOS builds and macOS test runs happen on GitHub Actions.
 - **Host:** macOS on Apple Silicon with Docker, git and Homebrew present. Host Node/pnpm are not
   used for this project.

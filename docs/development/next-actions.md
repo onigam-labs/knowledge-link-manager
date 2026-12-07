@@ -6,22 +6,24 @@ Last updated: 2026-12-07
 
 - License: `MIT OR Apache-2.0` (dual). Add `LICENSE-MIT` and `LICENSE-APACHE` in Stage B9.
 - `rustix`: std-only first; add rustix hardening (vetted) after the core works (ADR-0003).
-- Planning docs committed locally on `main` (not pushed).
 - Bundle identifier: `io.github.onigamaru.knowledge-link-manager`
   (app data: `~/Library/Application Support/io.github.onigamaru.knowledge-link-manager/`).
-- Remote `origin` = `git@github.com:onigamaru/knowledge-link-manager.git` (public).
+- Repository: public `onigamaru/knowledge-link-manager`, **SHA-256 object format** (local and remote).
+  Committer name `onigamaru` (repo-local git config). Planning docs and `.gitignore` are pushed to `main`.
 
-## Decisions needed from the user
+## Open
 
 1. **ADRs 0001–0006:** the user is reviewing them; wait for feedback before marking them Accepted.
-2. **GitHub SSH access:** `git ls-remote origin` failed with `Permission denied (publickey)`.
-   The user must set up an SSH key for GitHub on the host (their own credentials; Claude does
-   not edit `~/.ssh`). The first push needs approval.
-3. **Commit email:** the first commit uses a non-noreply address. Before the first push, decide whether
-   to switch to GitHub's `noreply` address and amend the (unpushed) commit.
+2. **SHA-256 compatibility:** confirm in Stage B that `actions/checkout`, the other CI actions and
+   the Git in the dev container work with a SHA-256 repository. If they don't, raise it with the
+   user before working around it.
 
 ## Then (Stage B)
 
-1. Vet the official `rust` and `node` images (versions + digests) and report.
-2. Write the `Dockerfile` and `compose.yml`, then build the container after approval.
-3. Vet the Rust and npm dependency set and report; scaffold after approval.
+1. After ~2026-12-09: find the patched `nodejs-26` in the Wolfi index, update `NODEJS_VERSION`
+   in `docker/dev/Dockerfile`, and re-scan the base image digest (refresh it if needed).
+2. Vet `pnpm` 10.33.1 and `cargo-audit` 0.23.0 (Wolfi) and report.
+3. With user approval: `docker compose build dev`, then scan the built image with Docker Scout
+   (must report 0). Record the tool versions.
+4. Vet the Rust and npm dependency set and report; scaffold after approval. The workspace gets a
+   Tauri-free `knowledge-link-app` crate (update ADR-0001).
