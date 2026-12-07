@@ -1,7 +1,7 @@
 # Dependencies
 
 Status: **Proposed. None installed.** Audience: developers. Last revised: 2026-12-07.
-Every item is vetted (`/vet-package`) and approved before it is added, and versions are pinned
+Every item is vetted (the "Vetting process" checklist below) and approved before it is added, and versions are pinned
 (lockfiles, image digests, action SHAs). Everything below is installed **inside the dev container
 or the CI runner only, never on the host Mac** (ADR-0007).
 
@@ -41,7 +41,7 @@ Verdict: **Use with caution.** Approved by the user on 2026-12-07, subject to th
 
 | Check | Result |
 |---|---|
-| Method | Manual checklist per `01-dependencies.md` (the `/vet-package` checks), 2026-12-07 |
+| Method | Manual checklist ("Vetting process" below; mirrors the maintainer's private dependency rules), 2026-12-07 |
 | Artifacts | **Installed:** Wolfi package `corepack` 0.37.0-r0, which Wolfi builds itself from the upstream source. **Checked upstream:** npm release `corepack` 0.37.0 and repository `nodejs/corepack` (official Node.js project, which links back). Rows below say which artifact they describe. |
 | Known vulnerabilities (upstream 0.37.0) | None found in OSV or the GitHub Advisory Database (all versions checked) |
 | Bundled libraries | All 355 packages in the upstream `yarn.lock` at `v0.37.0` were checked against OSV. The only hit, `tar` 7.5.24 (20 advisories), comes in through `node-gyp`, a development tool. Corepack itself depends on `tar` 8.1.3, which is fixed for all 20. Whether 7.5.24 reaches the bundle **Wolfi builds**: likely not, **not proven**. Check in B2 by finding the bundled `tar` version in the installed corepack. |
@@ -61,7 +61,7 @@ Verdict: **Use with caution.** Approved by the user on 2026-12-07, subject to th
 
 | Check | Result |
 |---|---|
-| Method | Manual checklist per `01-dependencies.md` (the `/vet-package` checks), 2026-12-07 |
+| Method | Manual checklist ("Vetting process" below; mirrors the maintainer's private dependency rules), 2026-12-07 |
 | Source | npm `pnpm` (the installed artifact, fetched by corepack); repository `pnpm/pnpm`, which links back |
 | Known vulnerabilities (11.29.0) | None found in OSV or the GitHub Advisory Database |
 | Past advisories | 32 in total, **28 published in 2026**, all fixed in current release lines. Expect frequent security updates. |
@@ -113,7 +113,7 @@ macOS CI runner (ADR-0007).
 
 ## Vetting process (every new tool or package)
 
-Use `/vet-package` where available; otherwise run the same checklist manually. Record which
+Use `/vet-package` where available (maintainer's Claude setup); otherwise run this checklist manually. Record which
 method was used.
 
 1. **Identity:** exact name and version, registry page, source repository (links back), look-alike names.

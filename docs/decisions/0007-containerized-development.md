@@ -16,8 +16,8 @@ public open-source repository.
   Wolfi's package repository at pinned versions; pnpm 11.29.0 is installed through corepack with a
   sha512 pin. cargo-audit was rejected (see "Base image selection" below).
 - **Vulnerability policy:** the image must scan with **zero known vulnerabilities** (Docker
-  Scout) before it is used. Pins change only after the new version is re-scanned. A CI scan is
-  planned (B8), not yet in place.
+  Scout) before it is used. Pins change only after the new version is re-scanned. A scheduled CI OSV check of the image's
+  tools is planned (B8); a CI image scan is not yet planned.
 - **No Linux desktop libraries** (WebKitGTK/GTK). The `src-tauri` crate is not compiled in the
   container (see "Consequences").
 - **User:** Chainguard's non-root user with the fixed UID/GID 65532 (no mapping to the host UID).
@@ -36,7 +36,8 @@ public open-source repository.
   as Codex). Docs are edited on the Mac.
 - **Mount design (decided 2026-12-07, not yet implemented):** the read-only paths above are a
   deny-list, and reviews showed it cannot cover every file that host tools read or run (for example
-  `compose.yaml`, `.mcp.json`, `CLAUDE.local.md`, `AGENTS.md`, `*.code-workspace`). It will be
+  `compose.yaml`, `.mcp.json`, `CLAUDE.local.md`, `AGENTS.override.md`, `AGENTS.md`/`CLAUDE.md` in
+  subfolders, `*.code-workspace`). It will be
   replaced by an **allow-list**: the repository mounted read-only, with only the folders and root
   files that tools must write (`src/`, `crates/`, `src-tauri/`, `package.json`, `pnpm-lock.yaml`,
   `Cargo.toml`, `Cargo.lock`) writable. Designed and implemented together with the Stage B
@@ -46,13 +47,14 @@ public open-source repository.
   project `.env`. Either file could be planted from inside the container, and `.env` is git-ignored.
 - **Residual risk:** container code can still create or change other tracked, untracked and
   git-ignored files, including a nested `.git` folder in a subdirectory that a shell prompt or
-  editor might act on. Before starting a container, close this folder in VS Code and quit Claude Code for this
-  repository. After the container session, before reopening them, run on the Mac:
-  `git status --short --ignored -uall`, `find . -iname .git -not -path ./.git | cat -v` and
-  `find . -iname HEAD -not -path './.git/*' | cat -v` (planted nested or bare repositories;
-  `-iname` because the Mac's disk is usually case-insensitive). Review anything unexpected before
-  committing or reopening the folder. This detects; it does not prevent.
-  Recommended host setting: `git config --global safe.bareRepository explicit`.
+  editor might act on. Before starting a container, close this folder in VS Code and quit any AI coding agent working on it (Claude Code, Codex). After the session, before reopening them, run on the
+  Mac the four session-check commands listed in `CLAUDE.md` (a git status with
+  `GIT_OPTIONAL_LOCKS=0`, plus case-insensitive searches for nested or bare git repositories and for
+  agent instruction or config files (`AGENTS*.md`, `CLAUDE*.md`, `.mcp.json`, `.codex/`)). Review anything unexpected before committing or reopening the
+  folder. This detects; it does not prevent, and it is the only protection against planted agent
+  instructions until the allow-list mounts exist, because agents load their instruction files
+  before they can run anything. Recommended host setting:
+  `git config --global safe.bareRepository explicit`.
 - **Named volumes** hold everything heavy, so none of it lands in the repo folder on the Mac:
   `node_modules`, the Cargo `target/` directory, the Cargo registry/git cache and the pnpm store.
 - **Network:** the Vite dev server publishes port 5173 on `127.0.0.1` only. Outbound network is

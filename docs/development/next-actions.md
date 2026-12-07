@@ -4,7 +4,7 @@ Last updated: 2026-12-07
 
 ## Decided (2026-12-07)
 
-- License: `MIT OR Apache-2.0` (dual). Add `LICENSE-MIT` and `LICENSE-APACHE` in Stage B9.
+- License: `MIT OR Apache-2.0` (dual). `LICENSE-MIT` and `LICENSE-APACHE` added (2026-12-07).
 - `rustix`: std-only first; add rustix hardening (vetted) after the core works (ADR-0003).
 - Bundle identifier: `io.github.onigamaru.knowledge-link-manager`
   (app data: `~/Library/Application Support/io.github.onigamaru.knowledge-link-manager/`).

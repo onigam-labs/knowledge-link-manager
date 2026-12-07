@@ -29,7 +29,7 @@ Order: environment → safety-critical core → persistence → UI → integrati
 - [ ] B6 Capabilities + CSP per ADR-0004
 - [ ] B7 SQLite init, `0001_init.sql` migration, PRAGMAs, pre-migration backup
 - [ ] B8 Lint/format/test configs; `ci.yml` (Linux) + `macos.yml` (tests + manual `.app` build); scheduled weekly OSV check of the pinned corepack and pnpm
-- [ ] B9 Root docs: README (Docker-only setup), LICENSE, SECURITY, CONTRIBUTING, ROADMAP, CHANGELOG
+- [ ] B9 Root docs: README, LICENSE-MIT/LICENSE-APACHE, SECURITY and AGENTS added (2026-12-07); CONTRIBUTING, ROADMAP, CHANGELOG still open
 - [ ] B10 First macOS CI build of the empty app shell; download and launch it (verifies the pipeline early)
 
 ### Stage C — Core (tests first)

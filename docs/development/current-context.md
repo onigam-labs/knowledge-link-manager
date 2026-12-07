@@ -11,8 +11,9 @@ Last updated: 2026-12-07
 - **Dev environment:** all tooling lives in a Docker dev container on Chainguard Wolfi, which must scan
   with zero known vulnerabilities (ADR-0007). Nothing is installed
   on the host Mac. macOS builds and macOS test runs happen on GitHub Actions.
-- **Host:** macOS on Apple Silicon with Docker, git and Homebrew present. Host Node/pnpm are not
-  used for this project.
+- **Host:** macOS with Docker and git; no project toolchains on the host.
+- **Root docs:** `README.md`, `SECURITY.md` (GitHub private vulnerability reporting),
+  `AGENTS.md` (rules for non-Claude agents), `LICENSE-MIT`, `LICENSE-APACHE`.
 - **Key design choices:** Tauri-free core crate (ADR-0001); rusqlite + `user_version` migrations
   (ADR-0002); ownership = registry row + exact `read_link` match, create via `symlink` EEXIST,
   repair via temp link + `rename` (ADR-0003); no fs/shell plugins (ADR-0004); operation journal +

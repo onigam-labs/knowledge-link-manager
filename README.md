@@ -74,24 +74,27 @@ Code that runs in the container (npm packages, build scripts) is not fully trust
   edit docs on your Mac.
 - The shell, test and UI commands build the image first if it does not exist, which downloads
   packages. (The build currently fails on purpose; see above.)
-- Before starting a container, close this folder in VS Code (and any AI coding agent). After the
-  session, before reopening them, run on your Mac and review anything unexpected:
+- Before starting a container, close this folder in VS Code and quit any AI coding agent working on it (Claude Code, Codex). After the session, before reopening them, run on your
+  Mac and review anything unexpected:
 
   ```sh
-  git status --short --ignored -uall
+  GIT_OPTIONAL_LOCKS=0 git status --short --ignored -uall
   find . -iname .git -not -path ./.git | cat -v
   find . -iname HEAD -not -path './.git/*' | cat -v
+  find . \( -iname 'AGENTS*.md' -o -iname 'CLAUDE*.md' -o -iname .mcp.json -o -iname .codex \) -not -path ./AGENTS.md -not -path ./CLAUDE.md | cat -v
   ```
 
-  These look for files the container should not have created, such as planted git repositories
-  that git or an editor on your Mac might act on. Optionally also set
-  `git config --global safe.bareRepository explicit`. The reasons are in
+  These look for files the container should not have created, especially agent instruction or config files (`AGENTS*.md`, `CLAUDE*.md`, `.mcp.json`, `.codex/`) and planted git repositories, which tools
+  on your Mac might act on. Optionally also set `git config --global safe.bareRepository explicit`.
+- Everything else in the repository stays writable from the container, and the check above only
+  detects changes; it does not prevent them. A stricter design (only the folders tools must write
+  to are writable) is planned; see the threat model (T16) and
   [ADR-0007](docs/decisions/0007-containerized-development.md).
 
 ### Commands
 
 ```sh
-# Build the dev image (downloads packages)
+# Build the dev image (downloads packages; AI agents: ask the user first)
 docker compose -f compose.yml --env-file /dev/null build dev
 
 # Open a shell in the container
@@ -120,7 +123,8 @@ Every dependency is vetted before it is added: source, known vulnerabilities, ma
 license and install scripts. Nothing with a vulnerability known at vetting time is installed. The
 dev image must scan with zero known vulnerabilities before it is used, and each added tool is also
 checked against the OSV database, because image scans can miss bundled code. This is a
-point-in-time result, not a guarantee. The record is in
+point-in-time result, not a guarantee. Code that cannot be checked (such as pnpm's bundled
+libraries) is recorded there as an accepted limitation. The record is in
 [dependencies.md](docs/development/dependencies.md).
 
 ## Project status
