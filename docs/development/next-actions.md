@@ -42,6 +42,9 @@ Last updated: 2026-12-07
    Present the exact writable paths to the user first. Then re-assess threat-model T16 (currently High).
    Until then, start containers from the terminal with the safe compose command, not with VS Code's
    Container Tools "Compose Up" buttons (they run plain `docker compose`).
-6. Vet the Rust and npm dependency set and report; scaffold after approval. At scaffolding, configure
+6. Rust crates vetted and approved (2026-12-07, `dependencies.md`). Frontend packages vetted and
+   approved (2026-12-07). B4 starts with the lockfile gates (Cargo and pnpm: OSV check of every
+   entry, shown to the user, before any `cargo build` or `pnpm install`) and a 7-day minimum
+   release age for npm packages. At scaffolding, configure
    pnpm so it does not manage its own version (confirm the setting name in pnpm 11.29.0's docs first). The workspace has three
    crates per ADR-0001 (accepted): `knowledge-link-core`, `knowledge-link-app`, `src-tauri`.

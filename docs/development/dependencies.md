@@ -134,17 +134,49 @@ method was used.
 
 ## Rust crates
 
-| Crate | Purpose | Used by | Notes |
-|---|---|---|---|
-| tauri (2.x), tauri-build | App framework | src-tauri | Required by the spec |
-| tauri-plugin-dialog | Native pickers | src-tauri | ADR-0004 |
-| tauri-plugin-opener | Reveal in Finder (Rust-side only) | src-tauri | ADR-0004 |
-| serde, serde_json | IPC DTOs, config export/import | src-tauri (core: optional feature) | |
-| rusqlite (`bundled`) | SQLite | src-tauri | ADR-0002 |
-| thiserror | Typed errors | core, src-tauri | |
-| notify, notify-debouncer-full | FS events (FSEvents on macOS) | src-tauri | Verify mutual version compatibility |
-| tempfile | Test fixtures | dev-dependency | |
-| rustix | `*at` syscall hardening | core | **Optional**, ADR-0003 decision |
+Vetted 2026-12-07 and **approved by the user 2026-12-07** (B3). Nothing is installed until B4,
+and B4 starts with the lockfile gate below. Versions are the minimum to pin; a newer version needs
+a re-check.
+
+| Crate | Version | Purpose | Used by | Licence | Known vulnerabilities (this version) | Status |
+|---|---|---|---|---|---|---|
+| thiserror | 2.0.21 | Typed errors | core, app, src-tauri | MIT OR Apache-2.0 | none found | Approved |
+| rusqlite (`bundled`) | 0.43.0 | SQLite | app | MIT | none found (18 older advisories affect old versions only) | Approved (ADR-0002) |
+| ↳ libsqlite3-sys | 0.40.0 | Bundled SQLite **3.54.1** | via rusqlite | MIT | none found (RUSTSEC-2026-0459 fixed in 0.39.0) | Approved |
+| rustix | ≥ 1.1.6 | `*at` syscall hardening; also used by tempfile | core | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | none found; **< 1.1.6 is affected by RUSTSEC-2026-0486** | Approved (ADR-0003, hardening before release) |
+| tauri / tauri-build | 2.13.0 / 2.8.0 | App framework | src-tauri | Apache-2.0 OR MIT | none found (9 older advisories affect old versions only) | Approved, with caution: large transitive tree, checked by the lockfile gate |
+| tauri-plugin-dialog | 2.9.0 | Native pickers, called from Rust | src-tauri | Apache-2.0 OR MIT | none found, none ever | Approved, with caution: depends on tauri-plugin-fs 2.8.0 (see below) |
+| tauri-plugin-opener | 2.7.3 | `reveal_item_in_dir` only; **the plugin is never registered** | src-tauri | Apache-2.0 OR MIT | none found, none ever | Approved (ADR-0004) |
+| tempfile | 3.27.0 | Test fixtures | dev-dependency | MIT OR Apache-2.0 | none found, none ever | Approved |
+| serde | 1.0.229 | IPC DTOs, export/import | app, src-tauri (core: optional feature) | MIT OR Apache-2.0 | none found, none ever | Approved |
+| serde_json | ≥ 1.0.157 | JSON for export and IPC | app, src-tauri | MIT OR Apache-2.0 | none found; **1.0.131–1.0.156 are affected by RUSTSEC-2026-0649** (1.0.157 released 2026-12-07) | Approved |
+| notify, notify-debouncer-full | — | FS events (FSEvents on macOS) | src-tauri | — | — | **Not vetted yet** (Stage E) |
+
+**Method:** "Vetting process" checklist below. Sources: crates.io API (metadata, licence,
+dependencies), OSV API (advisories for every version and for the exact version), deps.dev
+(resolved graphs where available), and the published crate source of tauri-plugin-dialog,
+tauri-plugin-opener and libsqlite3-sys, read without building or running it. Every repository links
+back to its crate; no look-alike names were found.
+
+**Findings and decisions (user, 2026-12-07):**
+- **tauri-plugin-dialog depends on tauri-plugin-fs.** The dialog plugin only adds picked paths to
+  the fs scope *if* fs is registered (`try_fs_scope`); it never registers fs itself. Decision: use
+  the dialog plugin; fs is compiled in but never registered and gets no `fs:` permission
+  (ADR-0004). `rfd` 0.18.0 used directly was the alternative.
+- **tauri-plugin-opener:** call the exported `reveal_item_in_dir` function, which uses `NSWorkspace`
+  on macOS (no shell command). The plugin is not registered, so the WebView has no opener commands
+  (its default permissions would allow opening `https://` URLs).
+- **Build scripts:** libsqlite3-sys compiles SQLite's C source; tauri-build generates code. Both run
+  only in the container.
+
+**Lockfile gate (B4, before the first build):** tauri's transitive tree (several hundred crates)
+cannot be checked before a `Cargo.lock` exists. In B4: generate the lockfile in the container
+(metadata only, no build scripts run), check every entry against OSV, and show the user the result.
+No `cargo build` until it is clean. A crate that fails is reported with an unaffected version or an
+alternative.
+
+**Could not check:** tauri's full tree (see the gate); SQLite 3.54.1 against NVD directly (RustSec's
+libsqlite3-sys advisories were used); OpenSSF Scorecards; maintainer counts.
 
 Deliberately avoided: chrono/time (SQLite produces timestamps), uuid (INTEGER PKs), migration
 libraries, a direct tokio dependency (Tauri provides the runtime) and logging frameworks (the
@@ -152,19 +184,58 @@ activity log lives in the DB).
 
 ## Frontend packages
 
-| Package | Purpose |
-|---|---|
-| react, react-dom | UI |
-| typescript, vite, @vitejs/plugin-react | Build |
-| tailwindcss, @tailwindcss/vite | Styling |
-| @tauri-apps/api, @tauri-apps/plugin-dialog, @tauri-apps/cli | Tauri bindings and CLI (project-local devDependency) |
-| lucide-react | Icons |
-| shadcn/ui components (vendored source) + the Radix primitives they need, class-variance-authority, clsx, tailwind-merge | Accessible components. Generate only the ones used. |
-| vitest, jsdom, @testing-library/react, @testing-library/user-event, @testing-library/jest-dom | Tests |
-| eslint, typescript-eslint, eslint-plugin-react-hooks, eslint-plugin-jsx-a11y, prettier | Lint/format |
+Vetted 2026-12-07 and **approved by the user 2026-12-07** (B3). Nothing is installed until B4, and
+B4 starts with the lockfile gate below. Exact versions are pinned; a newer version needs a re-check.
+"Provenance" means the npm package carries a signed build attestation from the project's CI.
 
-Deliberately avoided for now: a router (six fixed sections use view state), a data-fetching
-library and a global state library.
+| Package | Version | Purpose | Licence | Provenance | Known vulnerabilities (this version) | Status |
+|---|---|---|---|---|---|---|
+| react, react-dom | 19.3.1 | UI | MIT | yes | none found (older ones fixed) | Approved |
+| @types/react, @types/react-dom | 19.3.3, 19.3.0 | TypeScript types | MIT | no | none found | Approved |
+| typescript | 6.0.3 | Type checking | Apache-2.0 | no | none found | Approved. **Not 7.x**: typescript-eslint 8.74.0 requires `<6.1.0` |
+| vite | 8.4.1 | Dev server, build | MIT | yes | none found (30 older advisories, fixed) | Approved, with caution: native binaries (rolldown, lightningcss) |
+| @vitejs/plugin-react | 6.3.1 | React for Vite | MIT | yes | none found, none ever | Approved |
+| tailwindcss, @tailwindcss/vite | 4.3.5 | Styling | MIT | yes | none found, none ever | Approved, with caution: native binary (oxide) |
+| @tauri-apps/api | 2.13.0 | IPC bindings | Apache-2.0 OR MIT | yes | none found, none ever | Approved |
+| @tauri-apps/cli | 2.13.0 | `tauri build` (macOS CI) | Apache-2.0 OR MIT | yes | none found (1 older, fixed) | Approved, with caution: native binary |
+| lucide-react | 1.88.0 | Icons | ISC | yes | none found, none ever | Approved (single maintainer) |
+| clsx, tailwind-merge, class-variance-authority | 2.1.1, 3.7.3, 0.7.1 | Class helpers | MIT, MIT, Apache-2.0 | mixed | none found, none ever | Approved |
+| vitest | 5.1.2 | Test runner | MIT | yes | none found (3 older, fixed) | Approved |
+| jsdom | 31.0.1 | DOM for tests | MIT | yes | none found, none ever | Approved |
+| @testing-library/react, /dom, /user-event, /jest-dom | 16.3.3, 10.4.2, 14.6.14, 8.0.0 | UI tests | MIT | yes | none found, none ever | Approved |
+| eslint, typescript-eslint | 10.16.0, 8.74.0 | Linting | MIT | no / yes | none found, none ever | Approved |
+| eslint-plugin-react-hooks | 7.1.1 | React rules | MIT | no | none found, none ever | Approved |
+| prettier | 3.10.2 | Formatting | MIT | no | none found, none ever | Approved |
+
+None of these packages has an install script. Every repository matches its package; React's
+moved from `facebook/react` to `react/react` (GitHub redirects; same official organisation).
+
+**Decisions (user, 2026-12-07):**
+- **TypeScript 6.0.3**, not 7.0.2 (incompatible with typescript-eslint; native binaries without
+  provenance). Revisit when typescript-eslint supports 7.
+- **No `eslint-plugin-jsx-a11y` for now:** 6.10.2 does not support ESLint 10. Accessibility is
+  covered by UI tests that query by role and accessible name, and by the UX and web-design reviews.
+  Re-add the plugin when it supports ESLint 10.
+- **Removed** `@tauri-apps/plugin-dialog` (dialogs open from Rust, ADR-0004). **Added**
+  `@testing-library/dom`, `@types/react`, `@types/react-dom` (required peers).
+- **Deferred to Stage D:** shadcn/ui components and the Radix primitives they need. Components are
+  copied in as source by hand (no `npx shadcn`, which downloads and runs code); each Radix package is
+  vetted when a component needs it.
+
+**B4 safeguards (approved):**
+- **Lockfile gate:** generate `pnpm-lock.yaml` without installing and with scripts blocked, check
+  every entry against OSV and run `pnpm audit` (network), show the user the result, and only then run
+  `pnpm install`.
+- **Minimum release age of 7 days** for npm packages, using pnpm's setting for it (confirm the exact
+  name in the pnpm 11.29.0 docs before use). Several approved versions were 2–5 days old when vetted.
+- **Accepted limitation:** native binaries (rolldown, lightningcss, Tailwind oxide, the Tauri CLI)
+  cannot be inspected by scanners. Most carry provenance; lightningcss does not.
+
+**Method:** "Vetting process" checklist below. Sources: npm registry API (metadata, licence,
+scripts, attestations, peers), npm download counts, OSV API (exact versions), deps.dev, GitHub API
+(repository identity). **Could not check:** the full trees of vite, vitest, jsdom, eslint and
+jest-dom (deps.dev had not resolved these versions; covered by the lockfile gate); OpenSSF
+Scorecards.
 
 ## CI (GitHub Actions)
 
