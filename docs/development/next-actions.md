@@ -9,7 +9,8 @@ Last updated: 2026-12-07
 - Bundle identifier: `io.github.onigamaru.knowledge-link-manager`
   (app data: `~/Library/Application Support/io.github.onigamaru.knowledge-link-manager/`).
 - Repository: public `onigamaru/knowledge-link-manager`, **SHA-256 object format** (local and remote).
-  Committer name `onigamaru` (repo-local git config). Planning docs and `.gitignore` are pushed to `main`.
+  Committer name `onigamaru` (repo-local git config). `main` is pushed up to `003d2f9` (planning docs
+  and the dev container definition); later changes are uncommitted. Check with `git status -sb`.
 
 ## Open
 
@@ -20,10 +21,27 @@ Last updated: 2026-12-07
 
 ## Then (Stage B)
 
-1. After ~2026-12-09: find the patched `nodejs-26` in the Wolfi index, update `NODEJS_VERSION`
-   in `docker/dev/Dockerfile`, and re-scan the base image digest (refresh it if needed).
-2. Vet `pnpm` 10.33.1 and `cargo-audit` 0.23.0 (Wolfi) and report.
-3. With user approval: `docker compose build dev`, then scan the built image with Docker Scout
-   (must report 0). Record the tool versions.
-4. Vet the Rust and npm dependency set and report; scaffold after approval. The workspace gets a
+1. After ~2026-12-09: find the patched `nodejs-26` in the Wolfi index. Vet it (full checklist in
+   `dependencies.md`, including Wolfi advisories), report, and get the user's approval. Only then
+   replace the `UNVETTED-…` placeholder in `NODEJS_VERSION` (`docker/dev/Dockerfile`; the build
+   fails until it is replaced) and re-scan the base image digest (refresh it
+   if needed).
+2. Before building:
+   - re-run OSV for corepack and pnpm (approval condition 2);
+   - check whether pnpm/pnpm #18246, #18509 and #18184 are fixed in 11.29.0. If any is not, decide
+     with the user (newer 11.x release, or accept).
+3. With user approval: build (`docker compose -f compose.yml --env-file /dev/null build dev`), then
+   scan the built image with Docker Scout (must report 0). Record the tool versions.
+   Approval checks from `dependencies.md`:
+   - the Dockerfile checks pass (exactly one Node.js runtime at the pinned version; pnpm works as
+     the non-root user; a project asking for a different pnpm version fails);
+   - a throwaway build with one character of the sha512 in `PNPM_SPEC` changed fails;
+   - the `tar` version bundled in the installed corepack is recorded (expected 8.x).
+4. In B8: add a scheduled CI job that re-checks OSV for the pinned corepack and pnpm (condition 2,
+   weekly).
+5. With the scaffolding: implement the **allow-list mount design** (ADR-0007, decided 2026-12-07).
+   Present the exact writable paths to the user first. Then re-assess threat-model T16 (currently High).
+   Until then, start containers from the terminal with the safe compose command, not with VS Code's
+   Container Tools "Compose Up" buttons (they run plain `docker compose`).
+6. Vet the Rust and npm dependency set and report; scaffold after approval. The workspace gets a
    Tauri-free `knowledge-link-app` crate (update ADR-0001).

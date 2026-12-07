@@ -22,13 +22,38 @@ public open-source repository.
 - **User:** a non-root user whose UID/GID matches the host user, so that files the container writes
   into the repo (lockfiles, generated code) are not root-owned.
 - **Mounts:** only the repository is bind-mounted, at `/workspace`. There are no home-directory,
-  SSH or Docker-socket mounts, and no credentials in the container.
+  SSH or Docker-socket mounts, and no credentials in the container. The repository's `.git`
+  folder is mounted a second time, **read-only**, so code running in the container (npm packages,
+  build scripts, pnpm's bundled code) cannot plant git hooks or change git config that git on
+  the Mac would later run with the user's privileges. Git commands that write (commit, fetch)
+  therefore run on the Mac.
+- **Other read-only paths:** files that tools on the Mac read or run are also mounted read-only:
+  `compose.yml` and `docker/` (how the next container starts), `CLAUDE.md` and `docs/` (what
+  Claude Code reads at session start), and `.claude/` and `.vscode/` (Claude Code hooks and editor
+  tasks; created empty on the Mac if missing). Docs are edited on the Mac.
+- **Mount design (decided 2026-12-07, not yet implemented):** the read-only paths above are a
+  deny-list, and reviews showed it cannot cover every file that host tools read or run (for example
+  `compose.yaml`, `.mcp.json`, `CLAUDE.local.md`, `AGENTS.md`, `*.code-workspace`). It will be
+  replaced by an **allow-list**: the repository mounted read-only, with only the folders and root
+  files that tools must write (`src/`, `crates/`, `src-tauri/`, `package.json`, `pnpm-lock.yaml`,
+  `Cargo.toml`, `Cargo.lock`) writable. Designed and implemented together with the Stage B
+  scaffolding, with the user's review.
+- **Compose invocation:** always `docker compose -f compose.yml --env-file /dev/null …`. Naming the
+  file disables the automatic `compose.override.yml` merge, and `--env-file /dev/null` ignores a
+  project `.env`. Either file could be planted from inside the container, and `.env` is git-ignored.
+- **Residual risk:** container code can still create or change other tracked, untracked and
+  git-ignored files, including a nested `.git` folder in a subdirectory that a shell prompt or
+  editor might act on. After each container session, on the Mac, run
+  `git status --short --ignored` and `find . -name .git -not -path ./.git`, and review anything
+  unexpected before committing or opening the folder in other tools.
 - **Named volumes** hold everything heavy, so none of it lands in the repo folder on the Mac:
   `node_modules`, the Cargo `target/` directory, the Cargo registry/git cache and the pnpm store.
 - **Network:** the Vite dev server publishes port 5173 on `127.0.0.1` only. Outbound network is
   used only while installing dependencies.
-- **Teardown:** `docker compose down -v`, then `docker image rm <dev image>`, removes everything.
-  The source code is unaffected.
+- **Teardown:** `docker compose -f compose.yml --env-file /dev/null down --volumes --rmi all`
+  removes the containers, the volumes (caches and `node_modules` only) and the dev image. The
+  source code is unaffected. The Chainguard base image and Docker's build cache stay until
+  removed separately (`docker builder prune` affects all projects).
 
 ### 2. What runs where
 
@@ -74,8 +99,16 @@ signed SBOM and provenance attestations published with the images.
 - The free tier publishes only `latest` tags. Digest pinning keeps builds reproducible.
 - Wolfi is a rolling distribution. Old package versions may disappear, so pins must be refreshed.
 - The registry is `cgr.dev` (Chainguard), not Docker Hub. No login is needed.
-- Wolfi packages pnpm 10.x only. **Decision: use pnpm 10 from Wolfi** (one trusted, scanned
-  source) rather than pnpm 11 via corepack.
+- **pnpm (revised 2026-12-07):** Wolfi's own `pnpm` package (10.33.1) has 18 known advisories
+  that the image scan did not detect. Decision: install **pnpm 11.29.0 through corepack** (Wolfi
+  package), pinned to the npm registry's sha512 fingerprint. It has 0 advisories (OSV), is plain
+  JavaScript and has no install scripts. pnpm 12 was rejected: it ships native binaries with an
+  embedded Node runtime that scanners cannot see, and relies on install scripts.
+- **cargo-audit rejected:** 0.23.0, the latest release, bundles libraries with 5 known
+  vulnerabilities (libz-sys, quinn-proto ×2, quinn-udp, url). Dependency advisories come from
+  **GitHub Dependabot alerts** (enabled on the repository) and `pnpm audit`.
+- **Lesson:** an image scan only sees what its package metadata describes. Every added tool also
+  gets an OSV check of its exact version, including its bundled libraries where possible.
 
 **"Zero known vulnerabilities" is a point-in-time result, not a guarantee.** When a new finding
 appears, work in the affected environment pauses until a fixed version is available or the user

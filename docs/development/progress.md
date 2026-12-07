@@ -20,15 +20,15 @@ Order: environment → safety-critical core → persistence → UI → integrati
 
 ### Stage B — Foundation
 - [x] B1 Base image vetted: 6 candidates rejected, Wolfi `rust:latest-dev` selected (0 known vulnerabilities). `docker/dev/Dockerfile` + `compose.yml` written and reviewed (2026-12-07)
-- [ ] B1a Wait for the patched Node 26 Wolfi package (Node security release ~2026-12-09); update the pin; re-scan
-- [ ] B1b Vet `pnpm` 10.33.1 and `cargo-audit` 0.23.0 (Wolfi packages)
-- [ ] B2 Build the dev container (needs approval); scan the built image (must be 0); record tool versions from inside it
+- [ ] B1a Wait for the patched Node 26 Wolfi package (Node security release ~2026-12-09); vet it and get the user's approval; then update the pin; re-scan
+- [x] B1b Tool vetting: Wolfi pnpm 10.33.1 rejected (18 advisories) → pnpm 11.29.0 via corepack (0); cargo-audit rejected (5 vulns in bundled libraries) → Dependabot alerts (enabled by the user)
+- [ ] B2 Before building: OSV re-check of corepack and pnpm. Build the dev container (needs approval); scan the built image (must be 0); record tool versions from inside it. Approval checks (dependencies.md): Dockerfile checks pass (one Node.js at the pinned version; pnpm as non-root; a different pnpm version fails); a wrong-sha512 throwaway build fails; record the bundled `tar` version in the installed corepack
 - [ ] B3 Vet + approve the dependency set
-- [ ] B4 Scaffold Tauri 2 + React + TS + Vite (pnpm) in the container; workspace `Cargo.toml`; core crate skeleton
+- [ ] B4 Scaffold Tauri 2 + React + TS + Vite (pnpm) in the container; workspace `Cargo.toml`; core crate skeleton; allow-list mounts (ADR-0007), then re-assess threat-model T16
 - [ ] B5 Tailwind + shadcn/ui base, light/dark tokens
 - [ ] B6 Capabilities + CSP per ADR-0004
 - [ ] B7 SQLite init, `0001_init.sql` migration, PRAGMAs, pre-migration backup
-- [ ] B8 Lint/format/test configs; `ci.yml` (Linux) + `macos.yml` (tests + manual `.app` build)
+- [ ] B8 Lint/format/test configs; `ci.yml` (Linux) + `macos.yml` (tests + manual `.app` build); scheduled weekly OSV check of the pinned corepack and pnpm
 - [ ] B9 Root docs: README (Docker-only setup), LICENSE, SECURITY, CONTRIBUTING, ROADMAP, CHANGELOG
 - [ ] B10 First macOS CI build of the empty app shell; download and launch it (verifies the pipeline early)
 

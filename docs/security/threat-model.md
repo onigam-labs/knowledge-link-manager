@@ -1,6 +1,7 @@
 # Threat model (initial)
 
-Status: **Draft, Stage A**. The controls below are planned, not implemented.
+Status: **Draft, Stage A**. The controls below are planned, not implemented, except the
+dev-container controls in T16, which are configured but not yet built or tested.
 Method: STRIDE-style per asset, informed by OWASP secure coding guidance, NIST SSDF and CWE
 filesystem weaknesses (CWE-22 path traversal, CWE-59 link following, CWE-367 TOCTOU, CWE-73 external
 control of file name). This is not a compliance claim. Last revised: 2026-12-07.
@@ -49,8 +50,8 @@ A local attacker who already runs code as the user is out of scope. They can alr
 | T12 | Silent "repair" points a link at the wrong data | Tampering | Medium | Never auto-repair. Repair needs a user-selected source, a preview and approval. |
 | T13 | Logs, exports or errors leak secrets or contents | Info disclosure | Medium | Never store contents. Sanitize error details (no env, no file contents). Warn that exported paths may be private. |
 | T14 | User edits a linked file in Obsidian, believing it is a copy | Tampering (user) | Medium | A persistent, plain-language disclosure that links are not read-only and not isolated. Shown at onboarding, at link approval and in Settings. |
-| T15 | Supply-chain compromise via dependencies | All | High | Minimal dependency set. Vet every package before install. Lockfiles committed. `cargo audit`/`pnpm audit` in CI. Actions pinned by SHA. |
-| T16 | Compromised dependency in the dev container reaches the host | EoP | Medium | Dev container (ADR-0007): non-root user, only the repo bind-mounted, no home, SSH or Docker-socket mounts, no credentials inside, base images pinned by digest. The dev server is published on `127.0.0.1` only. |
+| T15 | Supply-chain compromise via dependencies | All | High | Minimal dependency set. Vet every package before install. Lockfiles committed. GitHub Dependabot alerts; `pnpm audit` in CI (planned); OSV re-checks of the tools in the dev image (see `docs/development/dependencies.md`). Actions pinned by SHA. |
+| T16 | Compromised dependency in the dev container reaches the host | EoP | **High** (until the allow-list mount design below is in place; then re-assess) | Dev container (ADR-0007), configured in `compose.yml` and `docker/dev/Dockerfile`, not yet built or tested: non-root user; all Linux capabilities dropped; no-new-privileges; memory, CPU and process limits; base image pinned by digest; no home, SSH or Docker-socket mounts and no credentials inside. Only the repository is mounted, and these paths in it are **read-only**: `.git`, `compose.yml`, `docker/`, `CLAUDE.md`, `docs/`, `.claude/`, `.vscode/`. Compose is always run as `docker compose -f compose.yml --env-file /dev/null`, so a planted override or `.env` is ignored. After each container session: `git status --short --ignored` and a search for nested `.git` folders on the host. The dev server is published on `127.0.0.1` only. **Residual risk:** container code can still change other files, including git-ignored ones, that host tools might act on; `apk upgrade` versions float between builds (the built image is scanned). The read-only list is a deny-list and does not cover everything host tools read (e.g. `compose.yaml`, `.mcp.json`, `CLAUDE.local.md`, `AGENTS.md`, `*.code-workspace`, nested `node_modules` or `.git`). **Decided 2026-12-07:** replace it with an allow-list (repository read-only; only tool-written folders and root manifests writable), implemented with the Stage B scaffolding. |
 | T17 | CI workflow abuse in a public repo (malicious PR, token misuse) | EoP / Tampering | Medium | `permissions: contents: read`. No secrets. Use `pull_request`, never `pull_request_target`, for untrusted code. Actions pinned by SHA. Release builds run only by manual trigger from `main`. |
 | T18 | Personal data leaked through the public repo (paths, emails, real vault names in fixtures or docs) | Info disclosure | Low | Synthetic fixtures only, placeholder paths in docs, and a noreply commit email recommended. Reviewers check new fixtures. |
 
@@ -65,4 +66,5 @@ A local attacker who already runs code as the user is out of scope. They can alr
 ## Review triggers
 
 Update this model when adding import/export, the watcher, any new Tauri plugin, any new platform,
-or any command that takes a raw path.
+or any command that takes a raw path, and when the dev container's mounts, the compose invocation
+or the host tools used on the repository change.

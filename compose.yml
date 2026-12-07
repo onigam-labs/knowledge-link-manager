@@ -3,14 +3,21 @@
 # Everything heavy lives in named Docker volumes, NOT in this folder on the Mac:
 # dependencies (node_modules), Rust build output (target) and download caches.
 #
+# Always run compose as `docker compose -f compose.yml --env-file /dev/null …` (written DC below).
+# Naming the file stops compose from merging a compose.override.yml, and --env-file /dev/null
+# stops it reading a project .env. Code in the container could plant either file (ADR-0007).
+#
 # Common commands (run from the project folder):
-#   docker compose build dev                    build the dev image (downloads packages)
-#   docker compose run --rm dev                 open a shell inside the container
-#   docker compose run --rm dev cargo test      run one command, then remove the container
-#   docker compose --profile ui up ui           UI dev server → http://127.0.0.1:5173
+#   DC build dev                    build the dev image (downloads packages)
+#   DC run --rm dev                 open a shell inside the container
+#   DC run --rm dev cargo test      run one command, then remove the container
+#   DC --profile ui up ui           UI dev server → http://127.0.0.1:5173
 #
 # Remove everything (the source code is NOT affected):
-#   docker compose down --volumes --rmi local   containers, volumes and the built image
+#   DC down --volumes --rmi all     containers, volumes and the dev image
+# The volumes hold only caches and node_modules, never source code. The Chainguard base image and
+# Docker's build cache stay; remove them separately if wanted (`docker builder prune` affects ALL
+# projects on this Mac, so use it with care).
 #
 # Base images are pinned in docker/dev/Dockerfile. See the policy notes there.
 
@@ -27,6 +34,41 @@ x-dev-common: &dev-common
     - type: bind                   # the project source (the only host folder mounted)
       source: .
       target: /workspace
+    - type: bind                   # git internals read-only: code in the container cannot plant
+      source: ./.git               # hooks or config that git on the Mac would later run.
+      target: /workspace/.git      # Needs a git clone (a ZIP download has no .git folder).
+      read_only: true
+    # Read-only too: files that tools on the Mac read or run. Code in the container must not be
+    # able to change how compose starts the next container, or plant Claude Code or editor
+    # settings, or the instructions Claude reads at session start.
+    - type: bind
+      source: ./compose.yml
+      target: /workspace/compose.yml
+      read_only: true
+    - type: bind
+      source: ./docker
+      target: /workspace/docker
+      read_only: true
+    - type: bind
+      source: ./CLAUDE.md
+      target: /workspace/CLAUDE.md
+      read_only: true
+    - type: bind
+      source: ./docs
+      target: /workspace/docs
+      read_only: true
+    - type: bind                   # created empty on the Mac if missing
+      source: ./.claude
+      target: /workspace/.claude
+      read_only: true
+      bind:
+        create_host_path: true
+    - type: bind                   # created empty on the Mac if missing
+      source: ./.vscode
+      target: /workspace/.vscode
+      read_only: true
+      bind:
+        create_host_path: true
     - node_modules:/workspace/node_modules
     - cargo-target:/workspace/target
     - cargo-home:/home/nonroot/.cargo
@@ -43,6 +85,8 @@ x-dev-common: &dev-common
   environment:
     CARGO_TERM_COLOR: always
   # Not mounted on purpose: the home folder, ~/.ssh, the Docker socket, and any credentials.
+  # Mounted read-only on purpose: .git, compose.yml, docker/, CLAUDE.md, docs/, .claude/ and
+  # .vscode/ (see above). Commit, push and edit docs on the Mac, not in here.
 
 services:
   # Interactive tool box: shells, tests, linting and builds.

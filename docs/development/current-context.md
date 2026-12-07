@@ -3,10 +3,11 @@
 Last updated: 2026-12-07
 
 - **Stage:** B (Foundation). The dev container is designed (`docker/dev/Dockerfile`, `compose.yml`)
-  but **not built**. The build waits for the patched Node 26 package (~2026-12-09) and for vetting
-  of pnpm and cargo-audit.
-- **Repo:** public `onigamaru/knowledge-link-manager`, branch `main`, SHA-256 object format, in sync
-  with GitHub (planning docs + `.gitignore`). License: `MIT OR Apache-2.0`.
+  but **not built**. The build waits for the patched Node 26 package (~2026-12-09). pnpm 11.29.0
+  comes via corepack; cargo-audit was rejected (Dependabot alerts are used instead).
+- **Repo:** public `onigamaru/knowledge-link-manager`, branch `main`, SHA-256 object format.
+  Pushed up to `003d2f9` (planning docs and the dev container definition); later changes are
+  uncommitted. Check with `git status -sb`. License: `MIT OR Apache-2.0`.
 - **Bundle identifier:** `io.github.onigamaru.knowledge-link-manager`.
 - **Dev environment:** all tooling lives in a Docker dev container on Chainguard Wolfi, which must scan
   with zero known vulnerabilities (ADR-0007). Nothing is installed

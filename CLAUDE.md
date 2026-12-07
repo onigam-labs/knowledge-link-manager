@@ -49,6 +49,12 @@ Never the reverse. (ADR-0001 is updated when the workspace is scaffolded.)
 - `node_modules`, the Cargo `target/` and caches live in named Docker volumes, not in the repo.
 - macOS `.app` builds and macOS test runs happen on GitHub Actions. The host only runs `git`,
   Docker and the downloaded app.
+- Inside the container, `.git`, `compose.yml`, `docker/`, `CLAUDE.md`, `docs/`, `.claude/` and
+  `.vscode/` are **read-only** (ADR-0007). Commit, push and edit docs on the Mac. Never work
+  around these mounts. After each container session, run `git status --short --ignored` and
+  `find . -name .git -not -path ./.git` on the Mac and review anything unexpected.
+- Always invoke compose as `docker compose -f compose.yml --env-file /dev/null …` (written `DC`
+  below), so a planted `compose.override.yml` or `.env` is never used.
 - The repository is **public**. Never commit personal paths, emails, machine details or real vault
   content in docs, fixtures or tests.
 
@@ -56,13 +62,13 @@ Never the reverse. (ADR-0001 is updated when the workspace is scaffolded.)
 
 Not yet available (Stage B scaffolding pending). Planned form (update when they exist):
 
-- Build image (needs approval; downloads packages): `docker compose build dev`
-- Shell: `docker compose run --rm dev`
-- Rust tests: `docker compose run --rm dev cargo test --workspace`
-- Frontend tests: `docker compose run --rm dev pnpm test`
+- Build image (needs approval; downloads packages): `DC build dev`
+- Shell: `DC run --rm dev`
+- Rust tests: `DC run --rm dev cargo test --workspace`
+- Frontend tests: `DC run --rm dev pnpm test`
 - Lint/format: `pnpm lint`, `cargo fmt --check`, `cargo clippy --workspace -- -D warnings` (in the container)
-- UI in the browser (mocked backend): `docker compose --profile ui up ui` → http://127.0.0.1:5173
-- Teardown: `docker compose down --volumes --rmi local` (deletes the containers, volumes and built image; the source is unaffected)
+- UI in the browser (mocked backend): `DC --profile ui up ui` → http://127.0.0.1:5173
+- Teardown (needs approval): `DC down --volumes --rmi all` (deletes the containers, the volumes, which hold only caches and `node_modules`, and the dev image; the source is unaffected). The base image and Docker's build cache stay.
 - Dev image policy: zero known vulnerabilities (Docker Scout) before use; pins are in `docker/dev/Dockerfile`.
 
 ## Conventions

@@ -33,4 +33,5 @@ A feature counts as verified only once its automated tests also pass on the macO
 - NF3: No network access at runtime. The CSP blocks remote origins.
 - NF4: No file contents in the DB, logs or exports. A test asserts the export schema.
 - NF5: The development environment is fully containerized. A fresh clone needs only Docker to run
-  every check, and `docker compose down -v` leaves nothing behind except the source tree (ADR-0007).
+  every check, and the teardown command in ADR-0007 removes the containers, volumes and dev image;
+  the source tree is unaffected.
