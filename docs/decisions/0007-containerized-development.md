@@ -12,15 +12,17 @@ public open-source repository.
 
 ### 1. All development happens in one Docker dev container
 - **Image:** our own image (`docker/dev/Dockerfile`) built on Chainguard's Wolfi
-  `cgr.dev/chainguard/rust:latest-dev`, pinned by digest. Node.js 26, pnpm and cargo-audit are
-  added from Wolfi's own package repository at pinned versions. See "Base image selection" below.
+  `cgr.dev/chainguard/rust:latest-dev`, pinned by digest. Node.js 26 and corepack are added from
+  Wolfi's package repository at pinned versions; pnpm 11.29.0 is installed through corepack with a
+  sha512 pin. cargo-audit was rejected (see "Base image selection" below).
 - **Vulnerability policy:** the image must scan with **zero known vulnerabilities** (Docker
-  Scout) before it is used. Pins change only after the new version is re-scanned. CI repeats the
-  scan.
+  Scout) before it is used. Pins change only after the new version is re-scanned. A CI scan is
+  planned (B8), not yet in place.
 - **No Linux desktop libraries** (WebKitGTK/GTK). The `src-tauri` crate is not compiled in the
   container (see "Consequences").
-- **User:** a non-root user whose UID/GID matches the host user, so that files the container writes
-  into the repo (lockfiles, generated code) are not root-owned.
+- **User:** Chainguard's non-root user with the fixed UID/GID 65532 (no mapping to the host UID).
+  On Docker Desktop for Mac, files the container writes into the repository are expected to appear
+  as owned by the host user (to confirm in B2). Linux hosts may see UID 65532.
 - **Mounts:** only the repository is bind-mounted, at `/workspace`. There are no home-directory,
   SSH or Docker-socket mounts, and no credentials in the container. The repository's `.git`
   folder is mounted a second time, **read-only**, so code running in the container (npm packages,
@@ -30,7 +32,8 @@ public open-source repository.
 - **Other read-only paths:** files that tools on the Mac read or run are also mounted read-only:
   `compose.yml` and `docker/` (how the next container starts), `CLAUDE.md` and `docs/` (what
   Claude Code reads at session start), and `.claude/` and `.vscode/` (Claude Code hooks and editor
-  tasks; created empty on the Mac if missing). Docs are edited on the Mac.
+  tasks; created empty on the Mac if missing), and `AGENTS.md` (rules for other AI agents, such
+  as Codex). Docs are edited on the Mac.
 - **Mount design (decided 2026-12-07, not yet implemented):** the read-only paths above are a
   deny-list, and reviews showed it cannot cover every file that host tools read or run (for example
   `compose.yaml`, `.mcp.json`, `CLAUDE.local.md`, `AGENTS.md`, `*.code-workspace`). It will be
@@ -43,13 +46,17 @@ public open-source repository.
   project `.env`. Either file could be planted from inside the container, and `.env` is git-ignored.
 - **Residual risk:** container code can still create or change other tracked, untracked and
   git-ignored files, including a nested `.git` folder in a subdirectory that a shell prompt or
-  editor might act on. After each container session, on the Mac, run
-  `git status --short --ignored` and `find . -name .git -not -path ./.git`, and review anything
-  unexpected before committing or opening the folder in other tools.
+  editor might act on. Before starting a container, close this folder in VS Code and quit Claude Code for this
+  repository. After the container session, before reopening them, run on the Mac:
+  `git status --short --ignored -uall`, `find . -iname .git -not -path ./.git | cat -v` and
+  `find . -iname HEAD -not -path './.git/*' | cat -v` (planted nested or bare repositories;
+  `-iname` because the Mac's disk is usually case-insensitive). Review anything unexpected before
+  committing or reopening the folder. This detects; it does not prevent.
+  Recommended host setting: `git config --global safe.bareRepository explicit`.
 - **Named volumes** hold everything heavy, so none of it lands in the repo folder on the Mac:
   `node_modules`, the Cargo `target/` directory, the Cargo registry/git cache and the pnpm store.
 - **Network:** the Vite dev server publishes port 5173 on `127.0.0.1` only. Outbound network is
-  used only while installing dependencies.
+  intended only for installing dependencies, but it is **not restricted**.
 - **Teardown:** `docker compose -f compose.yml --env-file /dev/null down --volumes --rmi all`
   removes the containers, the volumes (caches and `node_modules` only) and the dev image. The
   source code is unaffected. The Chainguard base image and Docker's build cache stay until

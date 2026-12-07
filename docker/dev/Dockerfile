@@ -51,8 +51,11 @@ ENV COREPACK_HOME=/usr/local/share/corepack \
 RUN corepack install --global "${PNPM_SPEC}" \
  && corepack enable --install-directory /usr/local/bin pnpm \
  && chmod -R a+rX "${COREPACK_HOME}"
-# From here on, corepack may not download anything. Expected: a project asking for a different
-# pnpm version fails loudly instead of fetching unvetted code (checked by the non-root step below).
+# From here on, corepack may not download anything: a project asking for a different pnpm
+# version makes corepack fail instead of fetching unvetted code (checked in the smoke test below).
+# Limits: this covers corepack only. pnpm's own version management is a separate setting, to be
+# configured at scaffolding (B4) after checking pnpm 11.29.0's docs, and a project script could
+# override this environment variable.
 ENV COREPACK_ENABLE_NETWORK=0
 
 # Folders that compose mounts named volumes over. Creating them here, owned by the
@@ -64,10 +67,15 @@ RUN mkdir -p /workspace/node_modules /workspace/target "${CARGO_HOME}" "${PNPM_H
  && chown -R 65532:65532 /workspace "${CARGO_HOME}" /home/nonroot/.local
 
 # Smoke test: fail the build if any required tool is missing or broken.
-# The last two lines enforce approval condition 1 (docs/development/dependencies.md): exactly one
-# Node.js runtime package (`nodejs-26` or a plain `nodejs`; doc/dev subpackages are not counted),
-# and `node` is the pinned version. Corepack's Wolfi package depends on a generic `nodejs`, which
-# nodejs-26 must satisfy.
+# The remaining lines enforce approval condition 1 (docs/development/dependencies.md):
+# - exactly one Node.js runtime package (`nodejs-26` or a plain `nodejs`; doc/dev subpackages are
+#   not counted), and `node` is the pinned version. Corepack's Wolfi package depends on a generic
+#   `nodejs`, which nodejs-26 must satisfy;
+# - a scratch project asking for a different pnpm (11.28.0) must fail with corepack's
+#   network-disabled error, and nothing may be installed. This runs as root, where corepack's
+#   folder is writable, so only COREPACK_ENABLE_NETWORK=0 can stop the download. (If corepack's
+#   wording differs, the build fails here: read the message and adjust the grep.) The scratch
+#   folder exists only in the image build and is removed in the same step.
 RUN rustc --version \
  && cargo --version \
  && cargo fmt --version \
@@ -76,21 +84,20 @@ RUN rustc --version \
  && corepack --version \
  && pnpm --version | grep -qx '11.29.0' \
  && test "$(apk info | grep -cE '^nodejs(-[0-9]+)?$')" -eq 1 \
- && node --version | grep -qxF "v${NODEJS_VERSION%-r*}"
+ && node --version | grep -qxF "v${NODEJS_VERSION%-r*}" \
+ && mkdir /tmp/pm-check && cd /tmp/pm-check \
+ && printf '{"packageManager":"pnpm@11.28.0"}\n' > package.json \
+ && if out="$(pnpm --version 2>&1)"; then echo "unexpected: pnpm 11.28.0 ran: $out"; exit 1; fi \
+ && printf '%s\n' "$out" | grep -qi 'network access disabled' \
+ && test -z "$(find "${COREPACK_HOME}" -path '*11.28.0*')" \
+ && cd / && rm -r /tmp/pm-check
 
 # Run everything as Chainguard's built-in non-root user (UID 65532).
 USER 65532:65532
 
 # Approval condition 1: pnpm must work for the non-root user, with corepack's network access
 # disabled and its read-only shared folder. Runs in /tmp so no project package.json applies.
-# Then a scratch project asks for a different pnpm (11.28.0): that must FAIL. If it succeeded,
-# something fetched an unvetted pnpm, and the build stops. The scratch folder exists only in the
-# image build and is removed in the same step.
-RUN cd /tmp && pnpm --version | grep -qx '11.29.0' \
- && mkdir /tmp/pm-check && cd /tmp/pm-check \
- && printf '{"packageManager":"pnpm@11.28.0"}\n' > package.json \
- && ! pnpm --version >/dev/null 2>&1 \
- && cd /tmp && rm -r /tmp/pm-check
+RUN cd /tmp && pnpm --version | grep -qx '11.29.0'
 
 WORKDIR /workspace
 

@@ -54,6 +54,10 @@ x-dev-common: &dev-common
       target: /workspace/CLAUDE.md
       read_only: true
     - type: bind
+      source: ./AGENTS.md
+      target: /workspace/AGENTS.md
+      read_only: true
+    - type: bind
       source: ./docs
       target: /workspace/docs
       read_only: true
@@ -85,8 +89,8 @@ x-dev-common: &dev-common
   environment:
     CARGO_TERM_COLOR: always
   # Not mounted on purpose: the home folder, ~/.ssh, the Docker socket, and any credentials.
-  # Mounted read-only on purpose: .git, compose.yml, docker/, CLAUDE.md, docs/, .claude/ and
-  # .vscode/ (see above). Commit, push and edit docs on the Mac, not in here.
+  # Mounted read-only on purpose: .git, compose.yml, docker/, CLAUDE.md, AGENTS.md, docs/, .claude/
+  # and .vscode/ (see above). Commit, push and edit docs on the Mac, not in here.
 
 services:
   # Interactive tool box: shells, tests, linting and builds.

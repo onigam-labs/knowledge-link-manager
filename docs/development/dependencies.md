@@ -80,8 +80,11 @@ Owner of all conditions: the maintainer.
 
 1. **Build-time checks.**
    - *Automated, in `docker/dev/Dockerfile` (implemented, not yet run):* the smoke test fails
-     unless exactly one `nodejs-*` package is installed. A second step, run as the non-root user
-     (UID 65532) from `/tmp`, fails unless `pnpm --version` prints `11.29.0`.
+     unless exactly one Node.js runtime package (`nodejs` or `nodejs-NN`) is installed and `node`
+     reports the pinned version, and unless a scratch project asking for pnpm 11.28.0 is refused
+     with corepack's network-disabled error, with nothing installed. A second step, run as the
+     non-root user (UID 65532) from `/tmp`, fails unless `pnpm --version` prints `11.29.0`.
+     These checks cover corepack only; pnpm's own version management is configured at B4.
    - *Manual, once in B2 (planned):* a throwaway build with one character of the sha512 in
      `PNPM_SPEC` changed must fail. This test must fail on purpose, so it cannot live in a normal
      build.

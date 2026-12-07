@@ -9,8 +9,7 @@ Last updated: 2026-12-07
 - Bundle identifier: `io.github.onigamaru.knowledge-link-manager`
   (app data: `~/Library/Application Support/io.github.onigamaru.knowledge-link-manager/`).
 - Repository: public `onigamaru/knowledge-link-manager`, **SHA-256 object format** (local and remote).
-  Committer name `onigamaru` (repo-local git config). `main` is pushed up to `003d2f9` (planning docs
-  and the dev container definition); later changes are uncommitted. Check with `git status -sb`.
+  Committer name `onigamaru` (repo-local git config). Push state: see `current-context.md`.
 
 ## Open
 
@@ -43,5 +42,6 @@ Last updated: 2026-12-07
    Present the exact writable paths to the user first. Then re-assess threat-model T16 (currently High).
    Until then, start containers from the terminal with the safe compose command, not with VS Code's
    Container Tools "Compose Up" buttons (they run plain `docker compose`).
-6. Vet the Rust and npm dependency set and report; scaffold after approval. The workspace gets a
+6. Vet the Rust and npm dependency set and report; scaffold after approval. At scaffolding, configure
+   pnpm so it does not manage its own version (confirm the setting name in pnpm 11.29.0's docs first). The workspace gets a
    Tauri-free `knowledge-link-app` crate (update ADR-0001).
