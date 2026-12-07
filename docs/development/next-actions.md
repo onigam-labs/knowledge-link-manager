@@ -5,7 +5,8 @@ Last updated: 2026-12-07
 ## Decided (2026-12-07)
 
 - License: `MIT OR Apache-2.0` (dual). `LICENSE-MIT` and `LICENSE-APACHE` added (2026-12-07).
-- `rustix`: std-only first; add rustix hardening (vetted) after the core works (ADR-0003).
+- ADRs 0001–0006 accepted by the user (2026-12-07), some with changes recorded in each ADR.
+- `rustix`: std-only first; vet in B3 and add the hardening before release if it passes (ADR-0003).
 - Bundle identifier: `io.github.onigamaru.knowledge-link-manager`
   (app data: `~/Library/Application Support/io.github.onigamaru.knowledge-link-manager/`).
 - Repository: public `onigamaru/knowledge-link-manager`, **SHA-256 object format** (local and remote).
@@ -13,8 +14,7 @@ Last updated: 2026-12-07
 
 ## Open
 
-1. **ADRs 0001–0006:** the user is reviewing them; wait for feedback before marking them Accepted.
-2. **SHA-256 compatibility:** confirm in Stage B that `actions/checkout`, the other CI actions and
+1. **SHA-256 compatibility:** confirm in Stage B that `actions/checkout`, the other CI actions and
    the Git in the dev container work with a SHA-256 repository. If they don't, raise it with the
    user before working around it.
 
@@ -43,5 +43,5 @@ Last updated: 2026-12-07
    Until then, start containers from the terminal with the safe compose command, not with VS Code's
    Container Tools "Compose Up" buttons (they run plain `docker compose`).
 6. Vet the Rust and npm dependency set and report; scaffold after approval. At scaffolding, configure
-   pnpm so it does not manage its own version (confirm the setting name in pnpm 11.29.0's docs first). The workspace gets a
-   Tauri-free `knowledge-link-app` crate (update ADR-0001).
+   pnpm so it does not manage its own version (confirm the setting name in pnpm 11.29.0's docs first). The workspace has three
+   crates per ADR-0001 (accepted): `knowledge-link-core`, `knowledge-link-app`, `src-tauri`.

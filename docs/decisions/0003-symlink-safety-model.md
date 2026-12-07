@@ -1,6 +1,7 @@
 # ADR-0003: Symlink safety model and ownership verification
 
-Status: Proposed (2026-12-07). The user chose std-only first; `rustix` hardening follows later, after vetting.
+Status: Accepted (2026-12-07). Std-only first; `rustix` is vetted in B3 and, if it passes, the
+hardening (step 7) is added before release (Stage F).
 
 ## Context
 The app creates and removes links inside a user vault. Mistakes can destroy notes or source data,
@@ -25,12 +26,14 @@ and other processes may change paths concurrently.
    absolute and empty components, and any existing ancestor that is a symlink or not a directory.
    It creates missing intermediate directories one level at a time with `create_dir` (not
    `create_dir_all`) and re-checks each one.
-7. **Hardening option (decision needed):** adopt `rustix` to do steps 4–6 with dirfd-relative calls
+7. **Hardening (decided: after vetting, before release):** adopt `rustix` to do steps 4–6 with dirfd-relative calls
    (`openat` with `O_NOFOLLOW|O_DIRECTORY`, `symlinkat`, `readlinkat`, `unlinkat`, `renameat`).
    This closes most of the ancestor-swap TOCTOU window. Without it, the std-only approach has the
    small residual window recorded in the threat model.
 
 ## Consequences
 The safety-critical code is concentrated in about four functions in `symlink/`, and each gets
-dedicated negative tests. Proposed path: std-only first, with `rustix` hardening as a follow-up
-once it is vetted.
+dedicated negative tests. Decided path: std-only first, with every rule covered by
+negative tests. `rustix` is vetted in B3; if it passes, steps 4–6 move to dirfd-relative calls
+before release (Stage F). If it fails vetting, the residual window stays documented in the threat
+model and the user decides how to proceed.

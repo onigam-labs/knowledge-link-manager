@@ -1,6 +1,6 @@
 # ADR-0005: Operation journal and reconciliation
 
-Status: Proposed (2026-12-07)
+Status: Accepted (2026-12-07)
 
 ## Context
 A SQLite transaction cannot make a filesystem operation atomic. A crash between `symlink()` and

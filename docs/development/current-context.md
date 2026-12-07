@@ -17,6 +17,7 @@ Last updated: 2026-12-07
 - **Key design choices:** Tauri-free core crate (ADR-0001); rusqlite + `user_version` migrations
   (ADR-0002); ownership = registry row + exact `read_link` match, create via `symlink` EEXIST,
   repair via temp link + `rename` (ADR-0003); no fs/shell plugins (ADR-0004); operation journal +
-  reconciliation, never auto-fix (ADR-0005); deny-list + bounded discovery (ADR-0006).
+  reconciliation, never auto-fix (ADR-0005); deny-list + bounded discovery (ADR-0006). ADRs 0001–0006
+  accepted (2026-12-07): three crates, dialogs from Rust, strict CSP, cloud-sync warning.
 - **Where to look:** architecture `docs/architecture/system-overview.md`; risks
   `docs/security/threat-model.md`; checklist `docs/development/progress.md`.

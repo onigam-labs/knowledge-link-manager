@@ -1,22 +1,35 @@
 # ADR-0004: Minimal Tauri capabilities
 
-Status: Proposed (2026-12-07)
+Status: Accepted (2026-12-07), with two changes from the draft: dialogs are opened from Rust, and
+the CSP starts without `'unsafe-inline'`.
+
+## Context
+The WebView is the most exposed part of the app. If code ever ran in it that should not, it must be
+able to do as little as possible. Rust does all privileged work.
 
 ## Decision
-- Plugins: `tauri-plugin-dialog` (native folder/file picker and save dialog for export) and
-  `tauri-plugin-opener`, used **from Rust only** to reveal registered paths in Finder. No `fs`,
-  `shell`, `http` or `sql` plugins.
-- Capabilities in `src-tauri/capabilities/default.json`: `core:default`, plus only the dialog
-  permissions needed (`dialog:allow-open`, `dialog:allow-save`, `dialog:allow-ask`/`confirm` if
-  used). Opener permissions are not granted to the WebView.
-- "Open in Finder" commands take a connection, project or vault **ID**, resolve the path from the
-  registry, and reveal it. No arbitrary paths come from the frontend.
-- CSP: `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;
-  connect-src ipc: http://ipc.localhost`. Allowing inline styles is a known compromise for some
-  component libraries; remove it if it turns out not to be needed. No remote origins.
-- Paths returned by the dialog are untrusted input to Rust commands. They are validated like any
-  other path.
+- **Plugins:** `tauri-plugin-dialog` (native folder/file picker and save dialog for export) and
+  `tauri-plugin-opener` (reveal registered paths in Finder). **Both are used from Rust only.** No
+  `fs`, `shell`, `http` or `sql` plugins. Both plugins are vetted in B3 like any other dependency.
+- **Dialogs from Rust.** The frontend calls a named command (for example "pick a project folder"),
+  and the Rust command opens the dialog through the plugin's Rust API and receives the path
+  directly. Paths chosen by the user never pass through the WebView on their way in. Confirmation
+  prompts are in-app UI, followed by an explicit command.
+- **Capabilities** in `src-tauri/capabilities/default.json`: `core:default` only, reduced further
+  where a default permission is not needed. **No dialog or opener permissions are granted to the
+  WebView.**
+- **"Open in Finder"** commands take a connection, project or vault **ID**, resolve the path from
+  the registry, and reveal it. No arbitrary paths come from the frontend.
+- **CSP:** `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;
+  connect-src ipc: http://ipc.localhost`. No `'unsafe-inline'` and no remote origins. If a
+  component ever needs inline styles, relax only `style-src`, after the user's approval, and record
+  why here.
+- **Untrusted input.** Paths returned by a dialog are still untrusted input. They are validated
+  like any other path, including the sensitive-path policy (ADR-0006).
 
 ## Consequences
-The frontend cannot touch the filesystem directly. Every file operation is auditable in Rust.
-Exact permission identifiers must be checked against the installed plugin versions in Stage B.
+- The frontend cannot touch the filesystem, run programs, reach the network or open dialogs
+  itself. Every file operation is auditable in Rust.
+- Each user action needs its own Rust command, which adds some code.
+- The exact plugin Rust APIs, permission identifiers and the minimal `core` permission set must be
+  checked against the installed versions at scaffolding (Stage B).

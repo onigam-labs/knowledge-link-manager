@@ -5,7 +5,7 @@ A local-first macOS desktop app that connects Markdown files living in your proj
 remain the source of truth. The vault only points to them.
 
 > **Status: early development (pre-alpha). There is nothing to download or run yet.**
-> Planning (Stage A) is drafted, and its design decisions are open for feedback. Stage B
+> Planning (Stage A) is done, and its design decisions are still open for feedback. Stage B
 > (foundation) is in progress: the containerized development environment is designed but not yet
 > built. See [Project status](#project-status) and [Feedback](#feedback-issues-and-security).
 
@@ -131,7 +131,7 @@ libraries) is recorded there as an accepted limitation. The record is in
 
 | Stage | Scope | State |
 |---|---|---|
-| A | Planning: architecture, threat model, ADRs, acceptance criteria | Drafted; ADRs 0001–0006 proposed and open for feedback |
+| A | Planning: architecture, threat model, ADRs, acceptance criteria | Done; ADRs 0001–0007 accepted, still open for feedback |
 | B | Foundation: dev container, scaffolding, CI, database, base UI | In progress |
 | C | Core: linking, health checks, repair and removal | Not started |
 | D | UI | Not started |
@@ -150,7 +150,7 @@ right now:
 - how you would use this: your workflow, and which notes you would want linked into a vault;
 - which Markdown or Claude Code locations the discovery step should look for;
 - gaps or mistakes in the [safety model](docs/security/threat-model.md);
-- comments on the proposed [architecture decisions](docs/decisions/README.md) (ADRs 0001–0006);
+- comments on the [architecture decisions](docs/decisions/README.md);
 - problems with the development setup or the docs.
 
 The repository is public, so please don't post real vault contents, personal paths, usernames or

@@ -134,7 +134,7 @@ decides otherwise.
 - Without the Linux desktop libraries, the `src-tauri` crate does not compile in the container.
   Application logic therefore belongs in Tauri-free crates (`knowledge-link-core`, and a planned
   `knowledge-link-app` for services and the database), which are fully testable in the container.
-  `src-tauri` stays a thin wiring layer, compiled only by the macOS CI job. This needs an
-  ADR-0001 update when the workspace is scaffolded.
+  `src-tauri` stays a thin wiring layer, compiled only by the macOS CI job. ADR-0001 records
+  this three-crate layout.
 - The FSEvents watcher cannot be exercised in the container (Linux uses inotify). The watcher logic
   is tested behind a trait, and real FSEvents behaviour is checked in the manual macOS tests.

@@ -34,7 +34,7 @@ Read `docs/architecture/*`, `docs/security/*` and `docs/decisions/*` only when t
 - `src/`: React UI. Talks to Rust only through typed `invoke` wrappers in `src/services/`.
 
 Dependency direction: `src` → (IPC) → `src-tauri` → `knowledge-link-app` → `knowledge-link-core`.
-Never the reverse. (ADR-0001 is updated when the workspace is scaffolded.)
+Never the reverse (ADR-0001, accepted).
 
 ## Non-negotiable safety rules (project)
 

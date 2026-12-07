@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-07. Update after every milestone. Record real test output only.
 
-## Stage A — Planning ✅ (awaiting user decisions; see `next-actions.md`)
+## Stage A — Planning ✅ (ADRs 0001–0006 accepted 2026-12-07)
 
 - [x] Inspect workspace (empty repo, no commits)
 - [x] Identify engineering profiles (global `~/.claude/rules`, review agents, `/vet-package`, `/full-review`)

@@ -5,10 +5,10 @@ Revise an accepted ADR by writing a new one that supersedes it.
 
 | ADR | Title | Status |
 |---|---|---|
-| 0001 | Reusable core crate in a Cargo workspace | Proposed |
-| 0002 | SQLite via rusqlite with hand-rolled `user_version` migrations | Proposed |
-| 0003 | Symlink safety model and ownership verification | Proposed |
-| 0004 | Minimal Tauri capabilities; no fs/shell plugins | Proposed |
-| 0005 | Operation journal and reconciliation for DB/FS consistency | Proposed |
-| 0006 | Sensitive-path policy and bounded discovery | Proposed |
+| 0001 | Reusable core crate in a Cargo workspace (core, app, Tauri shell) | Accepted |
+| 0002 | SQLite via rusqlite with hand-rolled `user_version` migrations | Accepted |
+| 0003 | Symlink safety model and ownership verification | Accepted |
+| 0004 | Minimal Tauri capabilities; no fs/shell plugins; dialogs from Rust | Accepted |
+| 0005 | Operation journal and reconciliation for DB/FS consistency | Accepted |
+| 0006 | Sensitive-path policy and bounded discovery | Accepted |
 | 0007 | Containerized development; macOS builds on GitHub Actions | Accepted |
