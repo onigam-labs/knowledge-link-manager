@@ -1,0 +1,47 @@
+# --- Rust / Cargo ---
+/target/
+**/target/
+# Cargo.lock is committed (this workspace builds an application)
+
+# --- Node / pnpm / Vite ---
+node_modules/
+.pnpm-store/
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+coverage/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# --- Tauri ---
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# --- Local data (never commit) ---
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+
+# --- Secrets / environment ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+
+# --- Claude Code local (personal) settings ---
+.claude/settings.local.json
+
+# --- Editors / OS ---
+.DS_Store
+.AppleDouble
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*~
