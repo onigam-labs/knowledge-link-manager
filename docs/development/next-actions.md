@@ -36,10 +36,12 @@ Last updated: 2026-12-11
    - the `tar` version bundled in the installed corepack is recorded (expected 8.x).
 4. In B8: add a scheduled CI job that re-checks OSV for the pinned corepack and pnpm (condition 2,
    weekly).
-5. With the scaffolding: implement the **allow-list mount design** (ADR-0007, decided 2026-12-07).
-   Present the exact writable paths to the user first. Then re-assess threat-model T16 (currently High).
-   Until then, start containers from the terminal with the safe compose command, not with VS Code's
-   Container Tools "Compose Up" buttons (they run plain `docker compose`).
+5. At the start of B4: implement the mount design approved 2026-12-11 (ADR-0007, Option B:
+   everyday `dev`/`ui` read-only, a `write` service used only with approval). Show the user the
+   `compose.yml` change first, run the four verification checks in ADR-0007, then re-assess
+   threat-model T16 (currently High). Until then, start containers from the terminal with the
+   safe compose command, not with VS Code's Container Tools "Compose Up" buttons (they run plain
+   `docker compose`).
 6. Rust crates vetted and approved (2026-12-07, `dependencies.md`). Frontend packages vetted and
    approved (2026-12-07). B4 starts with the lockfile gates (Cargo and pnpm: OSV check of every
    entry, shown to the user, before any `cargo build` or `pnpm install`) and a 7-day minimum

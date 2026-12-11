@@ -88,8 +88,9 @@ Code that runs in the container (npm packages, build scripts) is not fully trust
   These look for files the container should not have created, especially agent instruction or config files (`AGENTS*.md`, `CLAUDE*.md`, `.mcp.json`, `.codex/`) and planted git repositories, which tools
   on your Mac might act on. Optionally also set `git config --global safe.bareRepository explicit`.
 - Everything else in the repository stays writable from the container, and the check above only
-  detects changes; it does not prevent them. A stricter design (only the folders tools must write
-  to are writable) is planned; see the threat model (T16) and
+  detects changes; it does not prevent them. A stricter design is planned: the repository will be
+  read-only in everyday use, with a separate, deliberately used mode for lockfile and formatting
+  updates. See the threat model (T16) and
   [ADR-0007](docs/decisions/0007-containerized-development.md).
 
 ### Commands

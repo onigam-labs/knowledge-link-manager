@@ -34,14 +34,28 @@ public open-source repository.
   Claude Code reads at session start), and `.claude/` and `.vscode/` (Claude Code hooks and editor
   tasks; created empty on the Mac if missing), and `AGENTS.md` (rules for other AI agents, such
   as Codex). Docs are edited on the Mac.
-- **Mount design (decided 2026-12-07, not yet implemented):** the read-only paths above are a
-  deny-list, and reviews showed it cannot cover every file that host tools read or run (for example
-  `compose.yaml`, `.mcp.json`, `CLAUDE.local.md`, `AGENTS.override.md`, `AGENTS.md`/`CLAUDE.md` in
-  subfolders, `*.code-workspace`). It will be
-  replaced by an **allow-list**: the repository mounted read-only, with only the folders and root
-  files that tools must write (`src/`, `crates/`, `src-tauri/`, `package.json`, `pnpm-lock.yaml`,
-  `Cargo.toml`, `Cargo.lock`) writable. Designed and implemented together with the Stage B
-  scaffolding, with the user's review.
+- **Mount design (decided 2026-12-07; design "Option B" approved by the user 2026-12-11; not yet
+  implemented):** the read-only paths above are a deny-list, and reviews showed it cannot cover
+  every file that host tools read or run (for example `compose.yaml`, `.mcp.json`,
+  `CLAUDE.local.md`, `AGENTS.override.md`, `AGENTS.md`/`CLAUDE.md` in subfolders,
+  `*.code-workspace`). It is replaced by **read-only by default, writable on purpose**:
+
+  | Service | Repository access | Used for | When |
+  |---|---|---|---|
+  | `dev`, `ui` | **Entirely read-only.** Writable only: named volumes for `node_modules`, `target`, the Cargo and pnpm caches, and `dist` (build output), none of which are in the repository folder | tests, lint and format checks, type checks, the UI dev server, installs from the existing lockfile (`pnpm install --frozen-lockfile`, `cargo … --locked`) | everyday |
+  | `write` | Writable, except the deny-list above (`.git`, `compose.yml`, `docker/`, `CLAUDE.md`, `AGENTS.md`, `docs/`, `.claude/`, `.vscode/`), which stays read-only | updating lockfiles after an approved dependency change (the lockfile gate), and auto-formatting | rarely; **each run needs the user's approval** and is followed by the session check, where only lockfile or formatting changes are expected |
+
+  Code is written on the Mac (by the developer or an agent's file tools), not from inside the
+  container, so everyday work needs no write access to the repository. Generated Tauri files
+  (`src-tauri/gen/`) are produced only on the macOS CI runner.
+
+  **Verification at the start of B4, before scaffolding relies on it:** (1) in `dev`, writing
+  anywhere under `/workspace`, including `src/`, fails, and the volumes are writable; (2) in
+  `write`, sources and lockfiles are writable and the deny-list paths are not; (3)
+  `pnpm install --frozen-lockfile` and `cargo test --locked` work with the repository read-only;
+  (4) Docker creates the `node_modules/`, `target/` and `dist/` mount points inside the read-only
+  bind (fallback if not: create these git-ignored empty folders on the Mac once). Then re-assess
+  T16 (expected: High → Medium).
 - **Compose invocation:** always `docker compose -f compose.yml --env-file /dev/null …`. Naming the
   file disables the automatic `compose.override.yml` merge, and `--env-file /dev/null` ignores a
   project `.env`. Either file could be planted from inside the container, and `.env` is git-ignored.

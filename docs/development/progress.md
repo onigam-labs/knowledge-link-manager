@@ -24,7 +24,7 @@ Order: environment → safety-critical core → persistence → UI → integrati
 - [x] B1b Tool vetting: Wolfi pnpm 10.33.1 rejected (18 advisories) → pnpm 11.29.0 via corepack (0); cargo-audit rejected (5 vulns in bundled libraries) → Dependabot alerts (enabled by the user)
 - [ ] B2 Not before 2026-12-17 (pnpm 11.29.1 release age). Before building: OSV re-check of nodejs-26, corepack and pnpm; base image re-scan. Build the dev container (needs approval); scan the built image (must be 0); record tool versions from inside it. Approval checks (dependencies.md): Dockerfile checks pass (one Node.js at the pinned version; pnpm as non-root; a different pnpm version fails); a wrong-sha512 throwaway build fails; record the bundled `tar` version in the installed corepack
 - [ ] B3 Vet + approve the dependency set: Rust crates and frontend packages approved 2026-12-07; notify (Stage E) and Radix (Stage D) pending
-- [ ] B4 Scaffold Tauri 2 + React + TS + Vite (pnpm) in the container; workspace `Cargo.toml`; core crate skeleton; allow-list mounts (ADR-0007), then re-assess threat-model T16
+- [ ] B4 Scaffold Tauri 2 + React + TS + Vite (pnpm) in the container; workspace `Cargo.toml`; core crate skeleton; read-only mount design (ADR-0007 Option B, approved 2026-12-11) implemented and verified first, then re-assess threat-model T16
 - [ ] B5 Tailwind + shadcn/ui base, light/dark tokens
 - [ ] B6 Capabilities + CSP per ADR-0004
 - [ ] B7 SQLite init, `0001_init.sql` migration, PRAGMAs, pre-migration backup
