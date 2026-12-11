@@ -35,7 +35,9 @@ Last updated: 2026-12-11
    - a throwaway build with one character of the sha512 in `PNPM_SPEC` changed fails;
    - the `tar` version bundled in the installed corepack is recorded (expected 8.x).
 4. In B8: add a scheduled CI job that re-checks OSV for the pinned corepack and pnpm (condition 2,
-   weekly).
+   weekly), and blocking advisory checks (OSV on every `Cargo.lock` entry, `pnpm audit`). Scope
+   auto-formatters to `src/`, `crates/` and `src-tauri/`; docs are edited on the Mac and are read-only
+   in the container.
 5. At the start of B4: implement the mount design approved 2026-12-11 (ADR-0007, Option B:
    everyday `dev`/`ui` read-only, a `write` service used only with approval). Show the user the
    `compose.yml` change first, run the four verification checks in ADR-0007, then re-assess

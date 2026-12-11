@@ -95,6 +95,9 @@ Code that runs in the container (npm packages, build scripts) is not fully trust
 
 ### Commands
 
+`docker/dc` is a small wrapper that runs `docker compose -f compose.yml --env-file /dev/null` for
+you; `docker/dc run --rm dev` is the same as the second command below.
+
 ```sh
 # Build the dev image (downloads packages; AI agents: ask the user first)
 docker compose -f compose.yml --env-file /dev/null build dev

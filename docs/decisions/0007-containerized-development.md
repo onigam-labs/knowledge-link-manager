@@ -16,7 +16,9 @@ public open-source repository.
   Wolfi's package repository at pinned versions; pnpm 11.29.1 is installed through corepack with a
   sha512 pin. cargo-audit was rejected (see "Base image selection" below).
 - **Vulnerability policy:** the image must scan with **zero known vulnerabilities** (Docker
-  Scout) before it is used. Pins change only after the new version is re-scanned. A scheduled CI OSV check of the image's
+  Scout) before it is used. The build does not run `apk upgrade`; base packages come only from the
+  pinned digest, so builds are reproducible and fixes arrive by moving the digest (decided
+  2026-12-11). Pins change only after the new version is re-scanned. A scheduled CI OSV check of the image's
   tools is planned (B8); a CI image scan is not yet planned.
 - **No Linux desktop libraries** (WebKitGTK/GTK). The `src-tauri` crate is not compiled in the
   container (see "Consequences").
@@ -130,6 +132,11 @@ signed SBOM and provenance attestations published with the images.
 - **cargo-audit rejected:** 0.23.0, the latest release, bundles libraries with 5 known
   vulnerabilities (libz-sys, quinn-proto ×2, quinn-udp, url). Dependency advisories come from
   **GitHub Dependabot alerts** (enabled on the repository) and `pnpm audit`.
+- **Known gap (recorded 2026-12-11):** until CI exists, nothing *blocks* a vulnerable Rust crate:
+  Dependabot alerts arrive after the fact and usually do not cover RustSec "unsound" or
+  "unmaintained" notices. Planned for B8: CI checks every `Cargo.lock` entry against OSV and runs
+  `pnpm audit`, and both fail the build on any advisory. Until then, the B4 lockfile gates are
+  the check.
 - **Lesson:** an image scan only sees what its package metadata describes. Every added tool also
   gets an OSV check of its exact version, including its bundled libraries where possible.
 

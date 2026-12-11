@@ -36,11 +36,13 @@ ARG PNPM_SPEC=pnpm@11.29.1+sha512.c13adfdbf6ba9addb9714ca4dc9538819d49c16ed3f142
 # Package installation needs root. The image switches back to the non-root user below.
 USER root
 
-# - `apk upgrade` pulls in any security fixes published after the base image was built.
-# - Exact versions are pinned so builds are reproducible.
+# - No `apk upgrade`: base packages come only from the pinned base image digest, so two builds of
+#   the same commit get the same base. Security fixes arrive by moving that digest, which is
+#   re-scanned before every build (ADR-0007).
+# - The added packages are pinned to exact versions. Their own dependencies are resolved by apk
+#   at build time; the built image is scanned.
 # - `--no-cache` keeps the package index out of the image.
-RUN apk upgrade --no-cache \
- && apk add --no-cache \
+RUN apk add --no-cache \
       "nodejs-26=${NODEJS_VERSION}" \
       "corepack=${COREPACK_VERSION}"
 
@@ -60,6 +62,9 @@ ENV COREPACK_ENABLE_NETWORK=0
 
 # Folders that compose mounts named volumes over. Creating them here, owned by the
 # non-root user, lets new volumes inherit that ownership, so the tools can write to them.
+# PNPM_HOME is deliberately not on PATH: global pnpm installs (`pnpm add -g`) are not supported,
+# which also keeps unvetted global tools out. The pnpm store and node_modules are separate
+# volumes, so pnpm copies files instead of hard-linking them: slower and larger, but correct.
 ENV CARGO_HOME=/home/nonroot/.cargo \
     PNPM_HOME=/home/nonroot/.local/share/pnpm \
     CARGO_TARGET_DIR=/workspace/target
@@ -74,30 +79,37 @@ RUN mkdir -p /workspace/node_modules /workspace/target "${CARGO_HOME}" "${PNPM_H
 # - a scratch project asking for a different pnpm (11.28.0) must fail with corepack's
 #   network-disabled error, and nothing may be installed. This runs as root, where corepack's
 #   folder is writable, so only COREPACK_ENABLE_NETWORK=0 can stop the download. (If corepack's
-#   wording differs, the build fails here: read the message and adjust the grep.) The scratch
-#   folder exists only in the image build and is removed in the same step.
+#   wording differs, the build fails here: read the message and adjust the grep.) The listing of
+#   corepack's folder must be identical before and after, so any file corepack leaves behind
+#   fails the build. The scratch folder exists only in the image build and is removed in the same
+#   step; read permissions are re-applied at the end for the non-root user.
 RUN rustc --version \
  && cargo --version \
  && cargo fmt --version \
  && cargo clippy --version \
  && node --version \
  && corepack --version \
- && pnpm --version | grep -qx '11.29.1' \
+ && test "$(command -v pnpm)" = /usr/local/bin/pnpm \
+ && pnpm --version | grep -qxF '11.29.1' \
  && test "$(apk info | grep -cE '^nodejs(-[0-9]+)?$')" -eq 1 \
  && node --version | grep -qxF "v${NODEJS_VERSION%-r*}" \
+ && before="$(find "${COREPACK_HOME}" | sort)" \
  && mkdir /tmp/pm-check && cd /tmp/pm-check \
  && printf '{"packageManager":"pnpm@11.28.0"}\n' > package.json \
  && if out="$(pnpm --version 2>&1)"; then echo "unexpected: pnpm 11.28.0 ran: $out"; exit 1; fi \
  && printf '%s\n' "$out" | grep -qi 'network access disabled' \
- && test -z "$(find "${COREPACK_HOME}" -path '*11.28.0*')" \
- && cd / && rm -r /tmp/pm-check
+ && test "$(find "${COREPACK_HOME}" | sort)" = "$before" \
+ && cd / && rm -r /tmp/pm-check \
+ && chmod -R a+rX "${COREPACK_HOME}"
 
 # Run everything as Chainguard's built-in non-root user (UID 65532).
 USER 65532:65532
 
 # Approval condition 1: pnpm must work for the non-root user, with corepack's network access
 # disabled and its read-only shared folder. Runs in /tmp so no project package.json applies.
-RUN cd /tmp && pnpm --version | grep -qx '11.29.1'
+RUN cd /tmp \
+ && test "$(command -v pnpm)" = /usr/local/bin/pnpm \
+ && pnpm --version | grep -qxF '11.29.1'
 
 WORKDIR /workspace
 

@@ -1,7 +1,8 @@
 # Architecture decision records
 
 Format: context, decision, consequences. Status: Proposed, Accepted or Superseded.
-Revise an accepted ADR by writing a new one that supersedes it.
+An accepted ADR may be amended in place with a dated note (for example a clarified detail or a
+refined design). Reversing or replacing a decision needs a new ADR that supersedes it.
 
 | ADR | Title | Status |
 |---|---|---|

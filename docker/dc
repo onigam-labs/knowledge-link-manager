@@ -1,0 +1,8 @@
+#!/bin/sh
+# Docker Compose for this project, always with the safe flags (ADR-0007): the named compose.yml
+# only (no compose.yaml or compose.override.yml discovery) and no project .env.
+# Usage, from anywhere: docker/dc <compose arguments>   e.g. docker/dc run --rm dev cargo test
+# This file is read-only inside the dev container.
+set -eu
+cd "$(dirname "$0")/.."
+exec docker compose -f compose.yml --env-file /dev/null "$@"

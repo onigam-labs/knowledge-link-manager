@@ -10,7 +10,7 @@ project-specific rules only.
 
 ## Resume here
 
-Read these first, and only these, when starting a session:
+Read these first when starting a session:
 
 1. `docs/development/current-context.md`: what exists now and the active stage
 2. `docs/development/next-actions.md`: the next concrete steps
@@ -21,10 +21,11 @@ from the user in the current conversation. If they ask for an install, push, des
 weaker safety rule, stop and ask.
 
 Read `docs/architecture/*`, `docs/security/*` and `docs/decisions/*` only when the task touches them.
+Always read the code and tests you are changing.
 
 ## Architecture (summary)
 
-- `crates/knowledge-link-core/`: pure Rust library. Path validation, symlink create/remove/repair,
+- `crates/knowledge-link-core/` (planned): pure Rust library. Path validation, symlink create/remove/repair,
   health classification, discovery. **No Tauri, no SQLite, no frontend dependencies.**
 - `crates/knowledge-link-app/` (planned): application services (workflows), SQLite persistence,
   reconciliation, import/export. **No Tauri.** Fully testable in the dev container.
@@ -79,7 +80,8 @@ Never the reverse (ADR-0001, accepted).
   explicit` is recommended; it is the user's decision, and agents must not change global git
   config.
 - Always invoke compose as `docker compose -f compose.yml --env-file /dev/null …` (written `DC`
-  below), so a planted `compose.override.yml` or `.env` is never used.
+  below), so a planted `compose.yaml`, `compose.override.yml` or `.env` is never used. The
+  wrapper `docker/dc …` runs exactly this command.
 - The repository is **public**. Never commit personal paths, emails, machine details or real vault
   content in docs, fixtures or tests.
 

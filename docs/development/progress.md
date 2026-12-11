@@ -28,7 +28,7 @@ Order: environment → safety-critical core → persistence → UI → integrati
 - [ ] B5 Tailwind + shadcn/ui base, light/dark tokens
 - [ ] B6 Capabilities + CSP per ADR-0004
 - [ ] B7 SQLite init, `0001_init.sql` migration, PRAGMAs, pre-migration backup
-- [ ] B8 Lint/format/test configs; `ci.yml` (Linux) + `macos.yml` (tests + manual `.app` build); scheduled weekly OSV check of the pinned corepack and pnpm
+- [ ] B8 Lint/format/test configs; `ci.yml` (Linux) + `macos.yml` (tests + manual `.app` build); scheduled weekly OSV check of the pinned corepack and pnpm; blocking advisory checks (OSV on `Cargo.lock`, `pnpm audit`); formatters scoped to `src/`, `crates/`, `src-tauri/`
 - [ ] B9 Root docs: README, LICENSE-MIT/LICENSE-APACHE, SECURITY and AGENTS added (2026-12-07); CONTRIBUTING, ROADMAP, CHANGELOG still open
 - [ ] B10 First macOS CI build of the empty app shell; download and launch it (verifies the pipeline early)
 
