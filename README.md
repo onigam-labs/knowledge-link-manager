@@ -54,9 +54,10 @@ Development happens **entirely inside a Docker container**, so contributors inst
 Docker and git on their machine. macOS app builds and macOS test runs will happen on GitHub
 Actions. See [ADR-0007](docs/decisions/0007-containerized-development.md).
 
-**Not usable yet:** the dev image is deliberately unbuildable until a patched Node.js 26 package
-has been vetted (the version pin is a placeholder). The project code itself is not scaffolded yet,
-so the test and UI commands below do not work yet either.
+**Not usable yet:** the dev image has not been built or scanned yet. Its pinned tools are vetted,
+but the first build waits until the newest one has been public for 7 days (planned for
+2026-12-17). The project code itself is not scaffolded yet, so the test and UI commands below do
+not work yet either.
 
 Requirements: Docker (Docker Desktop on macOS) and git. Clone with git rather than downloading a
 ZIP: the dev container mounts the `.git` folder read-only.
@@ -73,7 +74,7 @@ Code that runs in the container (npm packages, build scripts) is not fully trust
   `CLAUDE.md`, `AGENTS.md`, `docs/`, `.claude/` and `.vscode/` are read-only. Commit, push and
   edit docs on your Mac.
 - The shell, test and UI commands build the image first if it does not exist, which downloads
-  packages. (The build currently fails on purpose; see above.)
+  packages. (The image has not been built yet; see above.)
 - Before starting a container, close this folder in VS Code and quit any AI coding agent working on it (Claude Code, Codex). After the session, before reopening them, run on your
   Mac and review anything unexpected:
 

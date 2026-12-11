@@ -20,9 +20,9 @@ Order: environment → safety-critical core → persistence → UI → integrati
 
 ### Stage B — Foundation
 - [x] B1 Base image vetted: 6 candidates rejected, Wolfi `rust:latest-dev` selected (0 known vulnerabilities). `docker/dev/Dockerfile` + `compose.yml` written and reviewed (2026-12-07)
-- [ ] B1a Wait for the patched Node 26 Wolfi package (Node security release ~2026-12-09); vet it and get the user's approval; then update the pin; re-scan
+- [x] B1a Patched Node 26 vetted and approved: `nodejs-26` 26.15.0-r0 (2026-12-11); pnpm moved to 11.29.1 (11.29.0 bundles vulnerable libraries)
 - [x] B1b Tool vetting: Wolfi pnpm 10.33.1 rejected (18 advisories) → pnpm 11.29.0 via corepack (0); cargo-audit rejected (5 vulns in bundled libraries) → Dependabot alerts (enabled by the user)
-- [ ] B2 Before building: OSV re-check of corepack and pnpm. Build the dev container (needs approval); scan the built image (must be 0); record tool versions from inside it. Approval checks (dependencies.md): Dockerfile checks pass (one Node.js at the pinned version; pnpm as non-root; a different pnpm version fails); a wrong-sha512 throwaway build fails; record the bundled `tar` version in the installed corepack
+- [ ] B2 Not before 2026-12-17 (pnpm 11.29.1 release age). Before building: OSV re-check of nodejs-26, corepack and pnpm; base image re-scan. Build the dev container (needs approval); scan the built image (must be 0); record tool versions from inside it. Approval checks (dependencies.md): Dockerfile checks pass (one Node.js at the pinned version; pnpm as non-root; a different pnpm version fails); a wrong-sha512 throwaway build fails; record the bundled `tar` version in the installed corepack
 - [ ] B3 Vet + approve the dependency set: Rust crates and frontend packages approved 2026-12-07; notify (Stage E) and Radix (Stage D) pending
 - [ ] B4 Scaffold Tauri 2 + React + TS + Vite (pnpm) in the container; workspace `Cargo.toml`; core crate skeleton; allow-list mounts (ADR-0007), then re-assess threat-model T16
 - [ ] B5 Tailwind + shadcn/ui base, light/dark tokens

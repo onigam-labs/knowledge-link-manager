@@ -16,20 +16,20 @@ ARG BASE_IMAGE=cgr.dev/chainguard/rust:latest-dev@sha256:c44aab4647ba069786809ba
 FROM ${BASE_IMAGE}
 
 # --- Pinned Wolfi package versions --------------------------------------------------------
-# BLOCKED on purpose: the placeholder below cannot be installed, so the build fails at `apk add`.
-# Set the version only after the patched nodejs-26 package is vetted, approved by the user and
-# re-scanned (docs/development/dependencies.md). 26.14.0-r0 is affected by the Node security
-# release announced for ~2026-12-09 and must not be used.
-ARG NODEJS_VERSION=UNVETTED-see-docs-development-dependencies-md
+# Node.js 26.15.0 (security release 2026-12-09): vetted and approved by the user 2026-12-11
+# (docs/development/dependencies.md). Older 26.x packages have known advisories; do not go back.
+ARG NODEJS_VERSION=26.15.0-r0
 # Corepack: the Node.js project's tool for installing package managers (Wolfi package).
 ARG COREPACK_VERSION=0.37.0-r0
 # pnpm comes through corepack, NOT from Wolfi's `pnpm` package: Wolfi's 10.33.1 has 18 known
-# advisories (2026-12-07). pnpm 11.29.0 has 0 advisories (OSV), is plain JavaScript with no
-# install scripts, and is pinned to the npm registry's sha512 fingerprint. Expected: a
+# advisories (2026-12-07). pnpm 11.29.1 (security release 2026-12-10; 11.29.0 bundles vulnerable
+# libraries) has 0 advisories (OSV), is plain JavaScript with no install scripts, and is pinned to
+# the npm registry's sha512 fingerprint. Not to be built before 2026-12-17 (7-day minimum release
+# age). Expected: a
 # mismatching download fails the build (to be verified once in B2 with a wrong-hash build).
 # pnpm 12 was not chosen: it ships native binaries with an embedded
 # Node runtime that scanners cannot see, and relies on install scripts.
-ARG PNPM_SPEC=pnpm@11.29.0+sha512.d913f9b37cd5fe6780052e809774edabb7bdcf69a6e6d9b8fd3b38bc052fa8a7d891b6c201a38fb504a07ffce2e5e8c262ef54fb8f57db62f22d353a30bc8a96
+ARG PNPM_SPEC=pnpm@11.29.1+sha512.c13adfdbf6ba9addb9714ca4dc9538819d49c16ed3f142ff1d509c259df825378f6884aa6c673b0c67ded5d08e7ca5e052393a4d638f72ef3981472989836c73
 # cargo-audit was considered and rejected: 0.23.0 bundles libraries with 5 known
 # vulnerabilities. Dependency advisories come from GitHub Dependabot alerts instead.
 
@@ -54,7 +54,7 @@ RUN corepack install --global "${PNPM_SPEC}" \
 # From here on, corepack may not download anything: a project asking for a different pnpm
 # version makes corepack fail instead of fetching unvetted code (checked in the smoke test below).
 # Limits: this covers corepack only. pnpm's own version management is a separate setting, to be
-# configured at scaffolding (B4) after checking pnpm 11.29.0's docs, and a project script could
+# configured at scaffolding (B4) after checking pnpm 11.29.1's docs, and a project script could
 # override this environment variable.
 ENV COREPACK_ENABLE_NETWORK=0
 
@@ -82,7 +82,7 @@ RUN rustc --version \
  && cargo clippy --version \
  && node --version \
  && corepack --version \
- && pnpm --version | grep -qx '11.29.0' \
+ && pnpm --version | grep -qx '11.29.1' \
  && test "$(apk info | grep -cE '^nodejs(-[0-9]+)?$')" -eq 1 \
  && node --version | grep -qxF "v${NODEJS_VERSION%-r*}" \
  && mkdir /tmp/pm-check && cd /tmp/pm-check \
@@ -97,7 +97,7 @@ USER 65532:65532
 
 # Approval condition 1: pnpm must work for the non-root user, with corepack's network access
 # disabled and its read-only shared folder. Runs in /tmp so no project package.json applies.
-RUN cd /tmp && pnpm --version | grep -qx '11.29.0'
+RUN cd /tmp && pnpm --version | grep -qx '11.29.1'
 
 WORKDIR /workspace
 

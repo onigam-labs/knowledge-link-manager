@@ -13,7 +13,7 @@ public open-source repository.
 ### 1. All development happens in one Docker dev container
 - **Image:** our own image (`docker/dev/Dockerfile`) built on Chainguard's Wolfi
   `cgr.dev/chainguard/rust:latest-dev`, pinned by digest. Node.js 26 and corepack are added from
-  Wolfi's package repository at pinned versions; pnpm 11.29.0 is installed through corepack with a
+  Wolfi's package repository at pinned versions; pnpm 11.29.1 is installed through corepack with a
   sha512 pin. cargo-audit was rejected (see "Base image selection" below).
 - **Vulnerability policy:** the image must scan with **zero known vulnerabilities** (Docker
   Scout) before it is used. Pins change only after the new version is re-scanned. A scheduled CI OSV check of the image's
@@ -109,7 +109,7 @@ signed SBOM and provenance attestations published with the images.
 - Wolfi is a rolling distribution. Old package versions may disappear, so pins must be refreshed.
 - The registry is `cgr.dev` (Chainguard), not Docker Hub. No login is needed.
 - **pnpm (revised 2026-12-07):** Wolfi's own `pnpm` package (10.33.1) has 18 known advisories
-  that the image scan did not detect. Decision: install **pnpm 11.29.0 through corepack** (Wolfi
+  that the image scan did not detect. Decision: install **pnpm 11.x through corepack** (Wolfi
   package), pinned to the npm registry's sha512 fingerprint. It has 0 advisories (OSV), is plain
   JavaScript and has no install scripts. pnpm 12 was rejected: it ships native binaries with an
   embedded Node runtime that scanners cannot see, and relies on install scripts.

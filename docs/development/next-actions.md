@@ -1,6 +1,6 @@
 # Next actions
 
-Last updated: 2026-12-07
+Last updated: 2026-12-11
 
 ## Decided (2026-12-07)
 
@@ -20,15 +20,13 @@ Last updated: 2026-12-07
 
 ## Then (Stage B)
 
-1. After ~2026-12-09: find the patched `nodejs-26` in the Wolfi index. Vet it (full checklist in
-   `dependencies.md`, including Wolfi advisories), report, and get the user's approval. Only then
-   replace the `UNVETTED-…` placeholder in `NODEJS_VERSION` (`docker/dev/Dockerfile`; the build
-   fails until it is replaced) and re-scan the base image digest (refresh it
-   if needed).
-2. Before building:
-   - re-run OSV for corepack and pnpm (approval condition 2);
-   - check whether pnpm/pnpm #18246, #18509 and #18184 are fixed in 11.29.0. If any is not, decide
-     with the user (newer 11.x release, or accept).
+1. Done 2026-12-11: `nodejs-26` 26.15.0-r0 vetted and approved; pin set. pnpm moved to 11.29.1
+   (11.29.0 bundles vulnerable libraries); #18509 accepted as a limitation (`dependencies.md`).
+2. **On or after 2026-12-17** (pnpm 11.29.1's 7-day minimum release age), before building:
+   - re-run OSV for nodejs-26, corepack and pnpm, and check for a newer 11.x or Node 26 release
+     (approval condition 2);
+   - with the user's approval, re-scan the base image digest with Docker Scout (refresh it if
+     needed).
 3. With user approval: build (`docker compose -f compose.yml --env-file /dev/null build dev`), then
    scan the built image with Docker Scout (must report 0). Record the tool versions.
    Approval checks from `dependencies.md`:
@@ -46,5 +44,5 @@ Last updated: 2026-12-07
    approved (2026-12-07). B4 starts with the lockfile gates (Cargo and pnpm: OSV check of every
    entry, shown to the user, before any `cargo build` or `pnpm install`) and a 7-day minimum
    release age for npm packages. At scaffolding, configure
-   pnpm so it does not manage its own version (confirm the setting name in pnpm 11.29.0's docs first). The workspace has three
+   pnpm so it does not manage its own version (confirm the setting name in pnpm 11.29.1's docs first). The workspace has three
    crates per ADR-0001 (accepted): `knowledge-link-core`, `knowledge-link-app`, `src-tauri`.

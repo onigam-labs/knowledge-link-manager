@@ -26,14 +26,40 @@ Wolfi packages added in `docker/dev/Dockerfile`, all from `packages.wolfi.dev`:
 
 | Package | Version | Purpose | Status |
 |---|---|---|---|
-| `nodejs-26` | 26.14.0-r0 | Node.js runtime for Vite, React and tests | **Not vetted, not approved.** Also blocked by the Node security release due ~2026-12-09. Before building: pick the patched package, vet it (full checklist, including Wolfi advisories), get the user's approval, then re-scan. |
+| `nodejs-26` | 26.15.0-r0 | Node.js runtime for Vite, React and tests | **Approved by the user 2026-12-11.** Vetting record below. |
 | `corepack` | 0.37.0-r0 | Installs the pinned pnpm (Node.js project tool) | **Approved by the user 2026-12-07** (verdict: use with caution). Full vetting record below. |
 
 Installed through corepack (not a Wolfi package):
 
 | Tool | Version | Pin | Status |
 |---|---|---|---|
-| `pnpm` | 11.29.0 | sha512 `d913f9b3…bc8a96` (npm registry integrity; full value in the Dockerfile) | **Approved by the user 2026-12-07** (verdict: use with caution). Full vetting record below. |
+| `pnpm` | 11.29.1 | sha512 `c13adfdb…836c73` (npm registry integrity; full value in the Dockerfile) | **Approved by the user 2026-12-11** (verdict: use with caution); replaces 11.29.0. **Not to be built before 2026-12-17** (7-day minimum release age). Vetting record below. |
+
+### Vetting record: `nodejs-26` 26.15.0-r0 (Wolfi), checked 2026-12-11
+
+Verdict: **Recommended.** Approved by the user on 2026-12-11.
+
+| Check | Result |
+|---|---|
+| Upstream | Node.js v26.15.0 'Lithium' (LTS), security release of 2026-12-09 (nodejs.org release index; GitHub release notes). Fixes 17 CVEs: 4 High, 12 Medium, 1 Low, mainly in TLS, HTTP/2 and crypto. |
+| Wolfi package | `nodejs-26` 26.15.0-r0, published 2026-12-09 for aarch64 and x86_64 (packages.wolfi.dev APKINDEX) |
+| Known vulnerabilities | None found in OSV (Wolfi ecosystem) for 26.15.0-r0. For comparison, 26.14.0-r0 has 34 Wolfi advisories. |
+| Re-checks in the same session | corepack 0.37.0-r0 (Wolfi) and 0.37.0 (npm): none found |
+| Still to do (B2) | Re-scan the base image digest, then build and scan the image with Docker Scout (must report 0) |
+
+### Vetting record: `pnpm` 11.29.1, checked 2026-12-11
+
+Verdict: **Use with caution** (same reasons as 11.29.0 below). Approved by the user on 2026-12-11.
+
+| Check | Result |
+|---|---|
+| Why the change | pnpm's 11.29.1 release notes (2026-12-10) say it updates vulnerable bundled libraries (`cross-spawn`, `tar`, `glob`, `minimatch`), reads package tarballs the way npm does, and fixes two hardening issues. OSV showed 0 advisories for 11.29.0 because it cannot see bundled code (accepted limitation 4). 11.29.0 is therefore not used. |
+| Known vulnerabilities (11.29.1) | None found in OSV |
+| Publishing | npm `latest-11` tag; signed provenance attestation; no install scripts; no declared dependencies |
+| Pin | `sha512` from the npm registry's integrity value, converted to hex (the same conversion reproduces the previous 11.29.0 pin exactly) |
+| Release age | Published 2026-12-10T19:51Z. Decision: apply the 7-day minimum release age, so **no build before 2026-12-17**. |
+| pnpm issues checked | #18184 (audit missed advisories with string IDs): fixed in 11.28.13. #18246 (outdated js-yaml fork): fixed in 11.29.0. **#18509 (lock-directory TOCTOU): fixed only in pnpm 12.25.0, not in 11.x.** |
+| Accepted limitation (user, 2026-12-11) | #18509 needs attacker code already running inside the container. pnpm 12 stays rejected (native binaries). Revisit if the fix is backported to 11.x. |
 
 ### Vetting record: `corepack` 0.37.0 (Wolfi `0.37.0-r0`), checked 2026-12-07
 
@@ -46,7 +72,7 @@ Verdict: **Use with caution.** Approved by the user on 2026-12-07, subject to th
 | Known vulnerabilities (upstream 0.37.0) | None found in OSV or the GitHub Advisory Database (all versions checked) |
 | Bundled libraries | All 355 packages in the upstream `yarn.lock` at `v0.37.0` were checked against OSV. The only hit, `tar` 7.5.24 (20 advisories), comes in through `node-gyp`, a development tool. Corepack itself depends on `tar` 8.1.3, which is fixed for all 20. Whether 7.5.24 reaches the bundle **Wolfi builds**: likely not, **not proven**. Check in B2 by finding the bundled `tar` version in the installed corepack. |
 | Wolfi package | Built from upstream tag `v0.37.0` with a pinned commit. No Wolfi advisories file exists for corepack. |
-| Runtime dependency | Depends on a generic `nodejs`. `nodejs-26` provides `nodejs=26.14.0-r0` and is installed in the same `apk add`, so no second Node runtime is expected. **Confirm at build.** |
+| Runtime dependency | Depends on a generic `nodejs`. `nodejs-26` provides `nodejs=<its version>` and is installed in the same `apk add`, so no second Node runtime is expected. **Confirm at build.** |
 | Maintenance | Releases every 1–4 months; 0.37.0 published 2026-12-05; repository active, not archived; 144 open issues |
 | Reputation | ~11.5M downloads per week; ~3.9k stars; OpenSSF Scorecard **5.2/10** |
 | Publishing | Upstream: 1 npm maintainer account; npm releases are signed with provenance attestations. **These cover the npm release only.** The installed Wolfi package is signed with Wolfi's own key. |
@@ -55,9 +81,10 @@ Verdict: **Use with caution.** Approved by the user on 2026-12-07, subject to th
 | License | MIT |
 | Need | Installs pnpm pinned to an exact sha512, because Wolfi's own pnpm package is outdated and vulnerable |
 
-### Vetting record: `pnpm` 11.29.0, checked 2026-12-07
+### Vetting record: `pnpm` 11.29.0, checked 2026-12-07 (superseded by 11.29.1)
 
 Verdict: **Use with caution.** Approved by the user on 2026-12-07, subject to the conditions below.
+**Superseded on 2026-12-11:** 11.29.0 bundles vulnerable libraries (see the 11.29.1 record).
 
 | Check | Result |
 |---|---|
@@ -69,7 +96,7 @@ Verdict: **Use with caution.** Approved by the user on 2026-12-07, subject to th
 | Maintenance | 101 releases of 11.x since 2025-11; 11.29.0 published 2026-11-22; repository active; 11 open issues |
 | Reputation | Very high download counts; ~37k stars; OpenSSF Scorecard **7.7/10** |
 | Publishing | 2 npm maintainers; signed releases with provenance attestations |
-| Issues of concern | Closed recently, fix status in 11.x **unknown**: pnpm/pnpm#18246 (the lockfile reader uses a js-yaml fork without recent fixes), #18509 (lock-directory TOCTOU), #18184 (`pnpm audit` could silently report no vulnerabilities for some advisory IDs) |
+| Issues of concern | Closed recently, fix status in 11.x **unknown** at the time (resolved in the 11.29.1 record): pnpm/pnpm#18246 (the lockfile reader uses a js-yaml fork without recent fixes), #18509 (lock-directory TOCTOU), #18184 (`pnpm audit` could silently report no vulnerabilities for some advisory IDs) |
 | Install scripts / native code | None; plain JavaScript |
 | License | MIT |
 | Need | The stack's package manager (React, Vite, Tauri CLI) |
@@ -83,7 +110,7 @@ Owner of all conditions: the maintainer.
      unless exactly one Node.js runtime package (`nodejs` or `nodejs-NN`) is installed and `node`
      reports the pinned version, and unless a scratch project asking for pnpm 11.28.0 is refused
      with corepack's network-disabled error, with nothing installed. A second step, run as the
-     non-root user (UID 65532) from `/tmp`, fails unless `pnpm --version` prints `11.29.0`.
+     non-root user (UID 65532) from `/tmp`, fails unless `pnpm --version` prints `11.29.1`.
      These checks cover corepack only; pnpm's own version management is configured at B4.
    - *Manual, once in B2 (planned):* a throwaway build with one character of the sha512 in
      `PNPM_SPEC` changed must fail. This test must fail on purpose, so it cannot live in a normal
@@ -227,7 +254,7 @@ moved from `facebook/react` to `react/react` (GitHub redirects; same official or
   every entry against OSV and run `pnpm audit` (network), show the user the result, and only then run
   `pnpm install`.
 - **Minimum release age of 7 days** for npm packages, using pnpm's setting for it (confirm the exact
-  name in the pnpm 11.29.0 docs before use). Several approved versions were 2–5 days old when vetted.
+  name in the pnpm 11.29.1 docs before use). Several approved versions were 2–5 days old when vetted.
 - **Accepted limitation:** native binaries (rolldown, lightningcss, Tailwind oxide, the Tauri CLI)
   cannot be inspected by scanners. Most carry provenance; lightningcss does not.
 
@@ -242,7 +269,7 @@ Scorecards.
 | Item | Purpose |
 |---|---|
 | `actions/checkout`, `actions/setup-node`, `actions/cache`, `actions/upload-artifact` | Official GitHub actions, pinned by SHA |
-| pnpm on CI | Use corepack on the runner with the same pinned `pnpm@11.29.0+sha512…` (no third-party action) |
+| pnpm on CI | Use corepack on the runner with the same pinned `pnpm@11.29.1+sha512…` (no third-party action) |
 | Rust toolchain | Preinstalled `rustup` on GitHub-hosted runners; pin via `rust-toolchain.toml` |
 | Dependabot alerts | Advisory alerts for `Cargo.lock` and `pnpm-lock.yaml`. Enabled on the repository (GitHub setting, nothing installed). Does not cover tools inside the dev image. |
 | `pnpm audit` | Planned (B8): a failing step in CI. Not the only advisory source (see pnpm/pnpm#18184). |
